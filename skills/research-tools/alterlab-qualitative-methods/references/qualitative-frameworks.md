@@ -190,6 +190,7 @@ CAUSAL CONDITIONS
 ## Key References
 
 - Braun, V., & Clarke, V. (2006). Using thematic analysis in psychology. *Qualitative Research in Psychology*, 3(2), 77-101.
+- Braun, V., & Clarke, V. (2019). Reflecting on reflexive thematic analysis. *Qualitative Research in Sport, Exercise and Health*, 11(4), 589-597.
 - Braun, V., & Clarke, V. (2022). *Thematic analysis: A practical guide*. Sage.
 - Charmaz, K. (2014). *Constructing grounded theory* (2nd ed.). Sage.
 - Clandinin, D. J., & Connelly, F. M. (2000). *Narrative inquiry*. Jossey-Bass.

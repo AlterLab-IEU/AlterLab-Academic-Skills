@@ -7,7 +7,7 @@ compatibility: No API key required. Guidance-focused skill; uses WebFetch/WebSea
 metadata:
   skill-author: AlterLab
   version: "1.1.1"
-  last_updated: "2026-10-07"
+  last_updated: "2026-12-03"
 ---
 
 # Qualitative Methods — Qualitative Research Design & Analysis Agent

@@ -4,6 +4,8 @@ Ready-to-run Python recipes for researchers who prefer open-source tools over NV
 
 Install the dependencies once: `pip install pandas scikit-learn networkx matplotlib`.
 
+Each block runs on its own. The first two read interview transcripts from `data/P*_transcript.txt` (one UTF-8 text file per participant, for example `data/P01_transcript.txt`) and stop with a clear message if none are found. The third needs no input and writes `figures/thematic_network.png`, creating `figures/` if it does not exist.
+
 **Basic Text Coding with Python:**
 
 ```python
@@ -16,6 +18,8 @@ transcripts = {
     p.stem: p.read_text(encoding='utf-8')
     for p in sorted(Path('data').glob('P*_transcript.txt'))
 }
+if not transcripts:
+    raise SystemExit("No transcripts found. Expected files like data/P01_transcript.txt")
 
 # Define codebook
 codebook = {
@@ -48,7 +52,8 @@ def code_transcript(text, codebook):
                         'code': code,
                         'keyword_match': keyword
                     })
-    return pd.DataFrame(results)
+    # Fixed columns keep the table usable when a transcript has no keyword match
+    return pd.DataFrame(results, columns=['sentence_num', 'text', 'code', 'keyword_match'])
 
 # Code all transcripts
 all_coded = []
@@ -67,9 +72,18 @@ print(code_freq)
 **Word Frequency and Collocation Analysis:**
 
 ```python
+from pathlib import Path
 from sklearn.feature_extraction.text import CountVectorizer
 
-# Combine all transcripts (`transcripts` is the dict loaded in the first recipe)
+# Load transcripts (same loader as the coding recipe, so this block runs on its own)
+transcripts = {
+    p.stem: p.read_text(encoding='utf-8')
+    for p in sorted(Path('data').glob('P*_transcript.txt'))
+}
+if not transcripts:
+    raise SystemExit("No transcripts found. Expected files like data/P01_transcript.txt")
+
+# Combine all transcripts
 all_text = ' '.join(transcripts.values())
 
 # Bigram/trigram frequency (useful for identifying recurring phrases).
@@ -118,11 +132,10 @@ colors = ['#e74c3c' if G.nodes[n].get('node_type') == 'global_theme' else '#3498
 sizes = [G.nodes[n].get('size', 1000) for n in G.nodes]
 
 plt.figure(figsize=(14, 10))
-pos = nx.spring_layout(G, k=2, seed=42)
+pos = nx.spring_layout(G, seed=42)
 nx.draw(G, pos, with_labels=True, node_color=colors, node_size=sizes,
         font_size=9, font_weight='bold', edge_color='#bdc3c7', width=2)
 plt.title("Thematic Network")
-plt.tight_layout()
 Path('figures').mkdir(exist_ok=True)
 plt.savefig('figures/thematic_network.png', dpi=300, bbox_inches='tight')
 ```

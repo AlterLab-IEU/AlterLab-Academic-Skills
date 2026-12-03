@@ -6,6 +6,34 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Fixed — `alterlab-qualitative-methods` (skill 1.1.1)
+
+Reported in #29 and first fixed in #30 by neverbiasu. Each finding was reproduced on 4.1.0
+(`3ab6d03`) before it was changed.
+
+- **The thematic-network recipe no longer fails in a clean folder.** It saved to
+  `figures/thematic_network.png` without creating `figures/`, so it ended in `FileNotFoundError`.
+  It now creates the folder first. (#30)
+- **`references/python_workflows.md` names its packages** (`pandas`, `scikit-learn`, `networkx`,
+  `matplotlib`) with one install line. (#30)
+- **One year for Braun & Clarke's *Thematic analysis: A practical guide*.**
+  `references/qualitative-frameworks.md` cited 2021 and `SKILL.md` 2022. Both now use 2022 (#30),
+  the copyright year and the year the authors cite it under (Sage released it in October 2021).
+  The 2019 paper the frameworks heading cites is now in that file's reference list.
+- **Each recipe runs on its own.** The word-frequency recipe used a `transcripts` variable that
+  only the coding recipe defined (`NameError` when run alone); it now loads the transcripts itself.
+- **The coding recipe handles thin input.** With no transcripts it stopped at
+  `ValueError: No objects to concatenate`, and with transcripts that matched no keyword at
+  `KeyError: 'code'`. It now stops with a message naming the expected files, and returns an empty
+  table when nothing matches.
+- **The thematic-network figure is readable.** `spring_layout(k=2)` spread the nodes so far that
+  edges crossed each other and ran across unrelated theme nodes (7 crossing pairs on networkx
+  3.7); the default spacing gives three clusters with no crossings. The `tight_layout()` call,
+  which only raised a warning on this figure, is gone.
+- New `tests/test_qualitative_methods_recipes.py` checks, without the recipe packages, that every
+  recipe block stands alone, creates its output folder before saving, that the install line names
+  all four packages, and that the book is cited under one year.
+
 ## [4.1.0] — 2026-11-05
 
 A second reliability repair, prompted by an external review of 4.0.0 (commit `6fa2616`). Every
