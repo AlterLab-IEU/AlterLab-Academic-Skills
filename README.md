@@ -106,7 +106,7 @@
 
 ## 🧬 What is this?
 
-AlterLab Academic Skills is a library of [Agent Skills](https://agentskills.io) for academic work:
+AlterLab Academic Skills is a library of Skills for academic work:
 literature review, manuscript writing and review, citation checking, research design and
 statistics, scientific databases and toolkits, and the Turkish academic system (YÖK, ÜAK,
 DergiPark, TÜBİTAK). Each skill is a `SKILL.md` instruction file, usually with reference
