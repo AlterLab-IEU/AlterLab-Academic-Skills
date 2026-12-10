@@ -88,6 +88,11 @@ jobs:
           python3 scripts/build_bundles.py release --out dist \
             --version "${{ steps.ver.outputs.version }}" --verify
 
+      - name: Record runtime dependency versions
+        # Skills install their Python packages at run time and most name no version. Record
+        # what a fresh install resolves to today and ship it with the release (audit #12).
+        run: python3 scripts/gen_runtime_deps.py --resolve --json-out dist/runtime-dependencies.json
+
       - name: Compose release notes
         # The body carries this version's CHANGELOG section (re-flowed, links made
         # absolute by scripts/release_notes.py); a missing section fails the release
@@ -120,6 +125,7 @@ jobs:
           files: |
             dist/*.zip
             dist/release-manifest.json
+            dist/runtime-dependencies.json
           body_path: release-notes.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

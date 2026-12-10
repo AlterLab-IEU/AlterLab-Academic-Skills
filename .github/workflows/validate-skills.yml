@@ -19,6 +19,13 @@ on:
       - "scripts/gen_marketplace.py"
       - "scripts/gen_catalog.py"
       - "skills.json"
+      - "scripts/skill_frontmatter.py"
+      - "scripts/gen_runtime_deps.py"
+      - "RUNTIME_DEPENDENCIES.md"
+      - "runtime-versions.json"
+      - "CLAUDE.md"
+      - "CITATION.cff"
+      - "package.json"
       - "pyproject.toml"
       - "README.md"
       - "README.tr-TR.md"
@@ -52,9 +59,9 @@ jobs:
         run: python3 scripts/gen_agents_catalog.py --check --strict
 
       - name: Security scan / trust manifest is current + clean
-        # SECURITY_SCAN.md is generated from a static scan of the shipped skill code.
-        # --check fails if it drifts; --strict fails if the no-shell-pipe / no-eval-on-input
-        # / no-hardcoded-secrets attestation is ever violated.
+        # SECURITY_SCAN.md is generated from a static pattern scan of the shipped code AND the
+        # runnable code blocks in shipped Markdown, plus secret shapes and hidden Unicode in every
+        # shipped text file. --check fails if it drifts; --strict fails if any pattern is found.
         run: python3 scripts/gen_security_scan.py --check --strict
 
       - name: claude.ai uploader frontmatter compatibility
@@ -69,11 +76,17 @@ jobs:
         # The plugin catalog is generated from the skills/ tree; fail if it drifts.
         run: python3 scripts/gen_marketplace.py --check
 
-      - name: Confirm skills.json catalog is up to date + README counts match
-        # skills.json is generated from the skills/ tree. --check also tolerantly
-        # verifies the headline skill count in README.md and README.tr-TR.md
-        # equals the catalog total, so the docs cannot silently drift from reality.
+      - name: Confirm skills.json catalog is up to date + every headline count matches
+        # skills.json is generated from the skills/ tree. --check also requires every headline
+        # skill and domain count (READMEs, CLAUDE.md, pyproject, package.json, marketplace,
+        # CITATION.cff) to equal the catalog, so the docs cannot silently drift from reality.
         run: python3 scripts/gen_catalog.py --check
+
+      - name: Runtime dependency manifest is current; every package exists on PyPI
+        # RUNTIME_DEPENDENCIES.md lists the packages skills install at run time. --check fails
+        # if it drifts, if a package has no recorded version, or if a skill tells users to
+        # install a name PyPI does not have. Offline: it reads runtime-versions.json.
+        run: python3 scripts/gen_runtime_deps.py --check
 
       - name: Confirm normalize is idempotent
         # Run normalize; if it would change anything, the working tree is dirty

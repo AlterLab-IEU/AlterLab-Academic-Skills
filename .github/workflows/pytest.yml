@@ -48,14 +48,14 @@ jobs:
         run: python -m compileall skills/ mcp-servers/ -q
 
       - name: Ruff lint (skills, scripts, tests, mcp-servers)
-        run: uv run ruff check skills/ scripts/ tests/ mcp-servers/
+        run: uv run --frozen ruff check skills/ scripts/ tests/ mcp-servers/
 
       - name: Run schema tests
         run: uv run --frozen pytest tests/ -ra --tb=short
 
       - name: Eval coverage (strict)
         # Every skill must ship a valid evals.json; --strict exits non-zero otherwise.
-        run: uv run python scripts/run_evals.py --strict
+        run: uv run --frozen python scripts/run_evals.py --strict
 
   behavioral:
     name: behavioral evals (full, manual)
@@ -89,7 +89,7 @@ jobs:
       - name: Run behavioral evals
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: uv run python scripts/run_evals.py --behavioral
+        run: uv run --frozen python scripts/run_evals.py --behavioral
 
   activation:
     name: activation harness (auto-selection rate)
@@ -123,4 +123,4 @@ jobs:
       - name: Measure activation rate
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: uv run python scripts/run_evals.py --activation
+        run: uv run --frozen python scripts/run_evals.py --activation
