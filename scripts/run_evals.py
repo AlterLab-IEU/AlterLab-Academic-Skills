@@ -635,12 +635,54 @@ def _scoped_args(extra_args: list[str], workspace: str) -> list[str]:
     return [f"{a}(/{root}/**)" if a in _PATH_TOOLS else a for a in extra_args]
 
 
+# Credentials an arm may not see unless its case declares them (audit #4, 2026-12). Until 4.1.x
+# both arms inherited the runner's whole environment, so a "keyless" case could pass on an
+# NCBI_API_KEY or GITHUB_TOKEN that happened to be set on the maintainer's machine. A variable
+# whose name looks like a credential (the suffixes check_keyless.py uses) is withheld from both
+# arms unless the case lists it as ``requires: env:NAME``. The claude CLI's own login stays:
+# ANTHROPIC_* and CLAUDE_* always, and the cloud-provider variables when the CLI is set to use
+# Bedrock or Vertex. Names withheld are recorded on every case; values never are.
+CREDENTIAL_NAME = re.compile(
+    r"(?:^|_)(?:API_?KEY|ACCESS_?KEY|SECRET_?KEY|SECRET|TOKEN|PASSWORD|PASSWD|LIBRARY_ID|APP_KEY"
+    r"|CREDENTIALS?|PRIVATE_KEY|AUTH)(?:$|_)", re.IGNORECASE)
+_CLI_AUTH_PREFIXES = ("ANTHROPIC_", "CLAUDE_")
+_CASE_ENV: dict = {"allow": None}  # None: no case active (judges, metadata); else allowed names
+
+
+def _cli_auth_var(name: str) -> bool:
+    if name.startswith(_CLI_AUTH_PREFIXES):
+        return True
+    if os.environ.get("CLAUDE_CODE_USE_BEDROCK") and name.startswith("AWS_"):
+        return True
+    return bool(os.environ.get("CLAUDE_CODE_USE_VERTEX")
+                and (name.startswith(("GOOGLE_", "CLOUDSDK_", "GCLOUD_"))))
+
+
+def withheld_credentials(environ: dict | None = None, allow: set[str] | frozenset = frozenset()
+                         ) -> list[str]:
+    """Names of the credential-shaped variables an arm does not get."""
+    env = os.environ if environ is None else environ
+    return sorted(k for k in env if CREDENTIAL_NAME.search(k) and k not in allow
+                  and not _cli_auth_var(k))
+
+
+def case_env_allow(eval_obj: dict) -> frozenset[str]:
+    """The ``env:NAME`` requirements a case declares: the only credentials its arms may see."""
+    return frozenset(r[4:] for r in eval_obj.get("requires", []) or []
+                     if isinstance(r, str) and r.startswith("env:"))
+
+
 def _arm_env() -> dict:
-    """The CLI's environment minus anything that points into the checkout: PATH-like
-    variables lose those entries, any other variable naming a protected path is dropped."""
+    """The CLI's environment minus anything that points into the checkout (PATH-like variables
+    lose those entries, any other variable naming a protected path is dropped) and, while a case
+    runs, minus every credential the case does not declare (see ``CREDENTIAL_NAME``)."""
     prot = [str(REPO.resolve()), *_CONFINE.get("hidden", [])]
+    allow = _CASE_ENV["allow"]
+    withheld = set(withheld_credentials(allow=allow)) if allow is not None else set()
     env = {}
     for k, v in os.environ.items():
+        if k in withheld:
+            continue
         if not any(pp in v for pp in prot):
             env[k] = v
         elif k.endswith("PATH"):
@@ -1646,6 +1688,19 @@ def _grade_case(case: dict, model: str, timeout: int, runs: int, *,
         return {**record, "skilled": {**empty, "dimensions": _unrun_dimensions(e, True)},
                 "bare": {**empty, "dimensions": _unrun_dimensions(e, False)},
                 "rubric_delta": "rubric: INCONCLUSIVE (case not run)"}
+    allow = case_env_allow(e)
+    record["credentials"] = {"declared": sorted(allow),
+                             "withheld": withheld_credentials(allow=allow)}
+    _CASE_ENV["allow"] = allow
+    try:
+        return _grade_case_arms(case, record, e, model, timeout, runs, judge=judge,
+                                results_dir=results_dir, run_stamp=run_stamp)
+    finally:
+        _CASE_ENV["allow"] = None
+
+
+def _grade_case_arms(case: dict, record: dict, e: dict, model: str, timeout: int, runs: int, *,
+                     judge: str, results_dir: Path | None, run_stamp: str | None) -> dict:
     store = (results_dir / "artifacts" / run_stamp / _case_dir_name(record["case_id"])
              if results_dir is not None and run_stamp and e.get("artifact_checks") else None)
     with tempfile.TemporaryDirectory(prefix="alterlab-eval-", ignore_cleanup_errors=True) as tmp:

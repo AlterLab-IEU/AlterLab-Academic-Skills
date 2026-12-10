@@ -48,7 +48,9 @@ with open(os.environ["FAKE_CLAUDE_LOG"], "a", encoding="utf-8") as log:
                           "judge": "substance" if "Grade SUBSTANCE" in prompt else "literal"
                           if "You are grading a model response" in prompt else "trigger"
                           if "ENGAGED:" in prompt else None,
-                          "skilled": skilled, "files": sorted(
+                          "skilled": skilled,
+                          "env": sorted(k for k in os.environ if k.startswith("ALTERLAB_TEST_")),
+                          "files": sorted(
                               os.path.relpath(os.path.join(r, f), cwd)
                               for r, _, fs in os.walk(cwd) for f in fs)}) + "\n")
 def out(text, is_error=False, denials=()):
@@ -738,3 +740,40 @@ def test_results_written_in_the_same_second_never_overwrite_each_other(tmp_path,
                             range(16)))
     assert len(set(paths)) == 16
     assert sorted(json.loads(p.read_text())["i"] for p in paths) == list(range(16))
+
+
+def test_undeclared_credentials_never_reach_either_arm(fake_cli, tmp_path, monkeypatch):
+    """Audit #4 (2026-12): a keyless case must not pass on a key the runner happens to hold.
+    A credential-shaped variable is withheld from both arms and the judges unless the case
+    declares it as ``requires: env:NAME``; the record names what was withheld, never values."""
+    monkeypatch.setenv("ALTERLAB_TEST_API_KEY", "secret-value-1")
+    monkeypatch.setenv("ALTERLAB_TEST_TOKEN", "secret-value-2")
+    monkeypatch.setenv("ALTERLAB_TEST_PLAIN", "not-a-credential")
+    _, res = _run(tmp_path, [_case("a"), _case("b", requires=["env:ALTERLAB_TEST_TOKEN"])], "ok",
+                  monkeypatch)
+    calls = [json.loads(line) for line in fake_cli.read_text().splitlines()]
+    by_case = {"a": [], "b": []}
+    for c in calls:
+        by_case["b" if "ALTERLAB_TEST_TOKEN" in c["env"] else "a"].append(c)
+    assert by_case["a"] and all(c["env"] == ["ALTERLAB_TEST_PLAIN"] for c in by_case["a"])
+    assert by_case["b"] and all(c["env"] == ["ALTERLAB_TEST_PLAIN", "ALTERLAB_TEST_TOKEN"]
+                                for c in by_case["b"])
+    rec = {c["eval_id"]: c["credentials"] for c in res["cases"]}
+    assert "ALTERLAB_TEST_API_KEY" in rec["a"]["withheld"] and rec["a"]["declared"] == []
+    assert rec["b"]["declared"] == ["ALTERLAB_TEST_TOKEN"]
+    assert "ALTERLAB_TEST_TOKEN" not in rec["b"]["withheld"]
+    assert "secret-value" not in json.dumps(res)
+
+
+def test_cli_login_variables_are_never_withheld(monkeypatch):
+    env = {"ANTHROPIC_API_KEY": "x", "CLAUDE_CODE_OAUTH_TOKEN": "x", "NCBI_API_KEY": "x",
+           "GITHUB_TOKEN": "x", "AWS_SECRET_ACCESS_KEY": "x", "ZOTERO_LIBRARY_ID": "x",
+           "HOME": "/h", "PATH": "/bin", "TOKENIZERS_PARALLELISM": "false"}
+    monkeypatch.delenv("CLAUDE_CODE_USE_BEDROCK", raising=False)
+    monkeypatch.delenv("CLAUDE_CODE_USE_VERTEX", raising=False)
+    assert run_evals.withheld_credentials(env) == ["AWS_SECRET_ACCESS_KEY", "GITHUB_TOKEN",
+                                                   "NCBI_API_KEY", "ZOTERO_LIBRARY_ID"]
+    monkeypatch.setenv("CLAUDE_CODE_USE_BEDROCK", "1")
+    assert "AWS_SECRET_ACCESS_KEY" not in run_evals.withheld_credentials(env)
+    assert run_evals.withheld_credentials(env, allow={"NCBI_API_KEY"}) == ["GITHUB_TOKEN",
+                                                                         "ZOTERO_LIBRARY_ID"]

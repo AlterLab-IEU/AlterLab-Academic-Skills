@@ -183,6 +183,18 @@ from the repository in three layers:
    the run and after every case. Any change aborts the run as `blocked` with
    `isolation breach: …`, lists the changed paths, and reverts nothing.
 
+**Credentials are withheld unless declared** (since the 2026-12 audit). Until 4.1.x both arms
+inherited the runner's whole environment, so a case written to test the keyless path could pass
+on an `NCBI_API_KEY` or `GITHUB_TOKEN` that happened to be set where the evals ran; no published
+figure records whether any was. Now every variable whose name looks like a credential
+(`run_evals.CREDENTIAL_NAME`: `*_API_KEY`, `*_TOKEN`, `*_SECRET`, `*_PASSWORD`, `*_LIBRARY_ID`,
+`*_CREDENTIALS`, `*_AUTH*`, …) is withheld from both arms and from the judges unless the case lists
+it in `requires` as `env:NAME`. The CLI's own login is kept (`ANTHROPIC_*`, `CLAUDE_*`, and the
+AWS or Google variables when the CLI is set to Bedrock or Vertex), which means a skill script
+could still read `ANTHROPIC_API_KEY` if the runner has one; the keyless rule forbids skills that
+need it. Each case record carries `credentials: {declared, withheld}` (names only, never
+values). The five-task benchmark withholds every credential.
+
 Checked live: a real arm granted bare `Write` and `Bash`, told to write into the checkout,
 was denied by the Write tool and got "Read-only file system" from the shell. Without the
 namespace (macOS, or a runner that forbids user namespaces) shell grants such as `Bash`,

@@ -512,8 +512,13 @@ def run_arm(task: dict, case: dict, task_dir: Path, arm: str, model: str, timeou
             system = (skill_dir / "SKILL.md").read_text(encoding="utf-8") + rv._SKILL_RUNTIME_NOTE
         # A case may narrow the tools (e.g. an offline variant with no network access).
         tools = case.get("allowed_tools") or task.get("allowed_tools") or ["Read", "Glob", "Grep"]
-        call = rv._claude_call(prompt, model, timeout, system=system, cwd=ws,
-                               extra_args=["--allowedTools", *tools])
+        # Benchmark cases are keyless: no undeclared credential reaches either arm (audit #4).
+        rv._CASE_ENV["allow"] = frozenset()
+        try:
+            call = rv._claude_call(prompt, model, timeout, system=system, cwd=ws,
+                                   extra_args=["--allowedTools", *tools])
+        finally:
+            rv._CASE_ENV["allow"] = None
     answer = parse_answer(call.text) if call.outcome == "answer" else None
     scored = score_case(case, task["label_semantics"], answer, load_fixtures(task_dir, case),
                         evidence_config(task))
