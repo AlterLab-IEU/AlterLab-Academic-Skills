@@ -6,6 +6,8 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+## [4.2.0] — 2026-12-10
+
 ### Reliability repair after the 2026-12 external audit
 
 An outside audit of 4.1.0 (static, on `84fc282`) raised twelve findings. Each was checked against
@@ -58,6 +60,9 @@ wider than reported (#4, #12).
 - **Real-loader discovery (#9).** `scripts/loader_activation.py` installs each profile into the
   real Claude Code loader: every profile registers every skill (241/241 for the full bundle,
   CLI 2.1.341), checked in CI. Activation through the real `Skill` tool has a harness; not run yet.
+- **A newcomer's first screen** in the README (English and Turkish): what a skill is, what
+  happens when you ask, a real citation-check example, a glossary, and a table that points each
+  reader (Claude Code, the Claude app, another agent) to the right install.
 - **Answer-key review records and outside cases (#10, #11).** Every benchmark task records who
   checked its answer keys (all five: the authors only); `benchmarks/REVIEW_PROTOCOL.md`; a
   "Case that breaks a skill" issue form for outside researchers.
@@ -1125,6 +1130,8 @@ with day-one executable evals on every new skill (coverage holds at **209 / 209*
 
 - Initial public release of the AlterLab Academic Skills collection.
 
+[4.2.0]: https://github.com/AlterLab-IEU/AlterLab-Academic-Skills/releases/tag/v4.2.0
+[4.1.0]: https://github.com/AlterLab-IEU/AlterLab-Academic-Skills/releases/tag/v4.1.0
 [4.0.0]: https://github.com/AlterLab-IEU/AlterLab-Academic-Skills/releases/tag/v4.0.0
 [2.1.0]: https://github.com/AlterLab-IEU/AlterLab-Academic-Skills/releases/tag/v2.1.0
 [2.0.0]: https://github.com/AlterLab-IEU/AlterLab-Academic-Skills/releases/tag/v2.0.0
