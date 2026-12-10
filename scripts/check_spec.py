@@ -35,6 +35,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+if str(Path(__file__).resolve().parent) not in sys.path:  # sibling module, also when imported
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skill_frontmatter import FrontmatterError, flatten, load, split  # noqa: E402
+
 REPO = Path(__file__).resolve().parent.parent
 SKILLS = REPO / "skills"
 
@@ -61,37 +65,26 @@ def find_skill_dirs(substr: str | None) -> list[Path]:
 
 
 def parse_frontmatter(skill_md: Path) -> tuple[dict[str, str], list[str]]:
-    """Minimal YAML frontmatter parse (flat ``key: value`` pairs only).
+    """Top-level frontmatter fields, read as YAML by ``skill_frontmatter`` (the reader the
+    audit and the catalog share), plus ``__body__``.
 
-    Returns (fields, errors). Mirrors the tolerant parse the repo's audit uses so
-    both tools agree on what 'name'/'description' resolve to.
+    Returns (fields, errors). A nested block such as ``metadata`` maps to ``""``; invalid YAML
+    is an error, never a guess.
     """
-    errors: list[str] = []
     text = skill_md.read_text(encoding="utf-8")
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
         return {}, ["SKILL.md does not start with '---' frontmatter"]
-    end = None
-    for i in range(1, len(lines)):
-        if lines[i].strip() == "---":
-            end = i
-            break
-    if end is None:
+    raw, _ = split(text)
+    if raw is None:
         return {}, ["frontmatter '---' is not closed"]
-    fields: dict[str, str] = {}
-    for line in lines[1:end]:
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        m = re.match(r"^([A-Za-z][A-Za-z0-9_-]*)\s*:\s*(.*)$", line)
-        if m:
-            key, val = m.group(1), m.group(2).strip()
-            # strip matching surrounding quotes
-            if len(val) >= 2 and val[0] == val[-1] and val[0] in "\"'":
-                val = val[1:-1]
-            fields[key] = val
-    body = "\n".join(lines[end + 1 :])
+    try:
+        data, body = load(text)
+    except FrontmatterError as exc:
+        return {}, [f"frontmatter is not valid YAML: {exc}"]
+    fields = {k: v for k, v in flatten(data).items() if "." not in k}
     fields["__body__"] = body
-    return fields, errors
+    return fields, []
 
 
 def ref_depth(citation: str) -> int:

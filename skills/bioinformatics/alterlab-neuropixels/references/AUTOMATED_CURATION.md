@@ -189,34 +189,25 @@ Track the same neurons across recording days.
 ### Installation
 
 ```bash
-pip install unitmatch
+pip install UnitMatchPy   # the PyPI name; there is no `unitmatch` package
 # Or from source
 git clone https://github.com/EnnyvanBeest/UnitMatch.git
 ```
 
 ### Usage
 
-```python
-# After running Bombcell on multiple sessions
-session_folders = [
-    '/path/to/session1/kilosort/',
-    '/path/to/session2/kilosort/',
-    '/path/to/session3/kilosort/',
-]
+UnitMatchPy has no one-call `UnitMatch(...).run()` API; do not write one. Its maintained
+entry point is the demo notebook `Demo Notebooks/UMPy_example.ipynb` in
+github.com/EnnyvanBeest/UnitMatch (`UMPy_example_detailed.ipynb` for the modular steps,
+`UMPy_spike_interface_demo.ipynb` for a SpikeInterface workflow). What it needs per session:
 
-from unitmatch import UnitMatch
+- channel positions, and
+- each unit's extracted raw waveforms (from Bombcell, or the `extract_raw_data_demo`
+  notebooks for `.cbin`/raw and Open Ephys data).
 
-# Run UnitMatch
-um = UnitMatch(session_folders)
-um.run()
-
-# Get matching results
-matches = um.get_matches()
-# Returns DataFrame with unit IDs matched across sessions
-
-# Assign unique IDs
-unique_ids = um.get_unique_ids()
-```
+The import name matches the package (`import UnitMatchPy`). DeepUnitMatch is included from
+3.7.0 (`from DeepUnitMatch.testing import test`); its trained model covers Neuropixels 2.0
+4-shank probes only. Read the notebook for the current function names before writing code.
 
 ### Integration with Workflow
 

@@ -2,6 +2,11 @@
   "id": "manuscript-review",
   "title": "Pre-review methodological check of an observational survey manuscript",
   "domain": "Peer review / research methods (cross-sectional survey, sleep and health psychology)",
+  "review": {
+    "status": "author",
+    "reviewers": [],
+    "note": "Fixtures and answer keys written for this suite (four of five tasks drafted by a Claude agent); numeric answers recomputed independently; no outside domain expert has reviewed the answer keys."
+  },
   "skill_dir": "skills/core/alterlab-paper-reviewer",
   "allowed_tools": [
     "Read",

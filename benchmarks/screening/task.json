@@ -2,6 +2,11 @@
   "id": "screening",
   "title": "Title/abstract screening for a systematic review of RCTs",
   "domain": "Evidence synthesis / systematic review screening (nursing, PRISMA 2020)",
+  "review": {
+    "status": "author",
+    "reviewers": [],
+    "note": "Fixtures and answer keys written for this suite (four of five tasks drafted by a Claude agent); numeric answers recomputed independently; no outside domain expert has reviewed the answer keys."
+  },
   "skill_dir": "skills/workflows/alterlab-research-workflows",
   "allowed_tools": [
     "Read",

@@ -2,7 +2,7 @@
 
 > **Generated** — do not edit by hand. Regenerate with `python3 scripts/gen_security_scan.py`; CI fails if this file is stale (`--check`) or if the attestation is violated (`--strict`).
 
-This manifest is a static scan of the code a user actually installs or runs (`skills/**` and the `mcp-servers/**` connectors): **276 Python**, **3 shell**, and **6 `.mcp.json`** files. It exists so a cautious lab can verify the suite's posture without auditing every file by hand.
+This manifest is a static **pattern** scan of what a user installs (`skills/**` and the `mcp-servers/**` connectors): **276 Python**, **3 shell** and **6 `.mcp.json`** files, the runnable code blocks in **1404 Markdown** files (the SKILL.md files and references Claude follows), and **1996** shipped text files for secrets and hidden characters. It lets a cautious lab check the suite's posture without reading every file. **It is not a security audit**: see [What this scan does not cover](#what-this-scan-does-not-cover).
 
 ## Attestation
 
@@ -12,12 +12,19 @@ This manifest is a static scan of the code a user actually installs or runs (`sk
 | No subprocess shell=True | ✅ none |
 | No builtin eval() on input | ✅ none |
 | No builtin exec() on input | ✅ none |
-| No pipe-to-shell (curl|wget | sh) | ✅ none |
+| No curl or wget piped to sh or python | ✅ none |
+| No rm -rf on / or ~ | ✅ none |
 | No hardcoded OpenAI key | ✅ none |
+| No hardcoded Anthropic key | ✅ none |
 | No hardcoded AWS key | ✅ none |
+| No hardcoded GitHub token | ✅ none |
+| No hardcoded Slack or Google key | ✅ none |
+| No private key block | ✅ none |
 | No hardcoded generic secret | ✅ none |
+| No hidden Unicode controls (bidi, tag, zero-width) | ✅ none |
+| No instruction-override phrases in skill text | ✅ none |
 
-**Overall:** ✅ clean — every check passed.
+**Overall (pattern scan only):** ✅ none of the patterns above was found in the shipped files. This does not show the code or instructions are safe in every respect; see below.
 
 ## Outbound network allowlist
 
@@ -109,5 +116,13 @@ _79 distinct domains._
 
 ## Method
 
-A stdlib regex scan (`scripts/gen_security_scan.py`) over all shipped `skills/**` `.py`/`.sh`/`.mcp.json` files. `eval`/`exec` detection uses a negative lookbehind so method calls like `model.eval()` are not flagged; only the bare builtins would be. Secrets detection flags literal long-token assignments to `api_key`/`secret`/`token`/`password` and known cloud-key shapes — skill scripts read credentials from environment variables, never inline them.
+A stdlib regex scan (`scripts/gen_security_scan.py`). The code checks run on every shipped `.py`/`.sh`/`.mcp.json` file and on every line of a runnable fenced code block (python, shell, unlabeled, PowerShell, JavaScript) in shipped Markdown, with comments removed first so a warning such as `# never use shell=True` is not read as code. `eval`/`exec` detection uses a negative lookbehind so method calls like `model.eval()` are not flagged; only the bare builtins would be. Secret detection flags known key shapes (OpenAI, Anthropic, AWS, GitHub, Slack, Google, private-key blocks) in every shipped text file and literal long-token assignments to `api_key`/`secret`/`token`/`password` in code. Hidden Unicode means bidi overrides and isolates, tag characters and zero-width characters, which can hide instructions from a reviewer while a model still reads them. Instruction-override phrases ("ignore previous instructions" and variants) are flagged in shipped Markdown.
+
+## What this scan does not cover
+
+- **Dependencies.** Skill scripts install their Python packages at run time (`uv run --with ...`); their versions and known vulnerabilities are not checked here. See [`RUNTIME_DEPENDENCIES.md`](RUNTIME_DEPENDENCIES.md) for the packages and the versions a release was checked against.
+- **What code does at run time.** URLs built from variables, files written, processes started by libraries: a regex cannot follow them. The host list below is the literal hosts in shipped code only; links in Markdown are not enumerated.
+- **Prompt injection in content a skill reads.** A web page, PDF or API response can carry instructions; whether a skill resists them is a behavioral question, tested by the `injection-*` eval cases (`docs/evals.md`, Prompt-injection cases), not by this scan.
+- **Shell commands in prose.** Only fenced code blocks are read as code; a command written inline in a sentence is not.
+- **The maintenance scripts** under `scripts/` (not shipped) and the eval fixtures.
 

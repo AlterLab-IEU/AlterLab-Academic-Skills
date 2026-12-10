@@ -6,6 +6,66 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Reliability repair after the 2026-12 external audit
+
+An outside audit of 4.1.0 (static, on `84fc282`) raised twelve findings. Each was checked against
+the code before anything changed; three reproduced as defects (#5, #7, #8) and two turned out
+wider than reported (#4, #12).
+
+**Fixed**
+
+- **One YAML reader for every script (#7).** Eight hand-written frontmatter readers disagreed
+  with YAML and with each other. `skills.json` shipped seven `compatibility` values with literal
+  `\"` escapes (scvi-tools, pdf-explore, generate-image, infographics, scientific-schematics,
+  paper-2-web, scientific-slides); `gen_catalog` read nested contributor keys as `metadata.org` /
+  `metadata.role`; a single-quoted description kept its quotes. `scripts/skill_frontmatter.py`
+  replaces all eight and is checked against PyYAML on every SKILL.md and agent file.
+- **Two paper-reviewer agents had frontmatter strict YAML rejects** (`domain_reviewer_agent`,
+  `methodology_reviewer_agent`); their descriptions are now quoted.
+- **Every headline count must equal the catalog (#8).** The check passed when the total was merely
+  among the numbers found. Now every headline skill and domain count in the READMEs, CLAUDE.md,
+  pyproject.toml, package.json, marketplace.json and CITATION.cff must match.
+- **Reinstalling never leaves less than before (#5).** `install()` deleted a skill folder before
+  rendering the new one, so a failed render left nothing, and files a user added were lost. It now
+  renders every skill first, stages, checks, swaps with renames and rolls back on failure; files
+  the user added or changed are copied to `<dest>/.alterlab-backup/`.
+- **Eval arms no longer see undeclared credentials (#4).** Both arms inherited the runner's whole
+  environment, so a "keyless" case could pass on a key set on the runner. Credential-shaped
+  variables are withheld unless the case declares `requires: env:NAME`; each case records what
+  was withheld (names only).
+- **Three install lines named packages PyPI does not have** (found by #12):
+  `alterlab-neuropixels` (`spykingcircus` → `spikeinterface[spykingcircus2]`, `unitmatch` →
+  `UnitMatchPy`, and a UnitMatch usage example for an API the package does not have) and
+  `alterlab-lamindb` (`lamindb-clinical` → `omop`). Skill versions 1.1.1 and 1.1.2.
+
+**Added**
+
+- **Security scan reads shipped Markdown (#3).** Runnable code blocks in the 1,404 shipped
+  Markdown files, more secret shapes in every shipped text file, hidden Unicode controls and
+  instruction-override phrases. `SECURITY_SCAN.md` now says it is a pattern scan and lists what it
+  does not cover. Nothing was found.
+- **Prompt-injection eval cases** (`injection-*`) for `alterlab-paper-reviewer` and
+  `alterlab-citation-verifier`.
+- **Runtime dependency manifest (#12).** `RUNTIME_DEPENDENCIES.md`: 245 packages skills install at
+  run time, 184 with no version bound, the newest PyPI release on the recorded date; CI fails when a
+  skill installs a name PyPI does not have. Releases attach `runtime-dependencies.json`. Every
+  `uv run` in CI uses `--frozen`.
+- **Live canary (#2).** Twelve keyless cases run live on demand, on PRs labelled `live-canary`,
+  and before every release; a failing canary stops the release.
+- **Publishing eval records (#1).** `scripts/publish_eval_records.py` stores sanitized records
+  with a hash manifest under `eval-records/`; CI recomputes every published summary. No run is
+  published yet; the 4.x figures remain the maintainer's report.
+- **Real-loader discovery (#9).** `scripts/loader_activation.py` installs each profile into the
+  real Claude Code loader: every profile registers every skill (241/241 for the full bundle,
+  CLI 2.1.341), checked in CI. Activation through the real `Skill` tool has a harness; not run yet.
+- **Answer-key review records and outside cases (#10, #11).** Every benchmark task records who
+  checked its answer keys (all five: the authors only); `benchmarks/REVIEW_PROTOCOL.md`; a
+  "Case that breaks a skill" issue form for outside researchers.
+
+**Not done here:** the live runs these tools make possible (canary, activation, the five
+workflows never run live, a schema-2 re-run to publish), expert review of the answer keys, and
+version bounds in skill text (it would change 100+ skills, so it waits for their eval re-run).
+
 ### Fixed — `alterlab-qualitative-methods` (skill 1.1.1)
 
 Reported in #29 and first fixed in #30 by neverbiasu. Each finding was reproduced on 4.1.0

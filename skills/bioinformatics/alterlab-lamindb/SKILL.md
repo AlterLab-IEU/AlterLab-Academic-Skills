@@ -7,8 +7,8 @@ compatibility: "No API key required: a local SQLite instance (`lamin init --stor
 metadata:
     skill-author: AlterLab
     credentials: "optional: Lamin account via `lamin login` (shared cloud/Postgres instances for collaboration); AWS_SECRET_ACCESS_KEY and other S3/GCS/R2 keys (cloud-storage backends — a local SQLite instance on local storage needs none)"
-    version: "1.1.1"
-    last_updated: "2026-09-23"
+    version: "1.1.2"
+    last_updated: "2026-12-10"
 ---
 
 # LaminDB

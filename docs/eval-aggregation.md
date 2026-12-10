@@ -218,11 +218,48 @@ python3 scripts/aggregate_results.py docs/examples/eval-records \
     --md-out docs/examples/eval-records/expected-summary.md   # exits 3: two files are rejected
 ```
 
+## Publishing records (`scripts/publish_eval_records.py`)
+
+A figure is reproducible only if the records it came from are where a reader can get them.
+`publish_eval_records.py` (added after the 2026-12 audit) is the step between a run and a
+published number:
+
+```bash
+# Dry run: what would be published, and what sanitizing would change
+uv run python scripts/publish_eval_records.py publish 2027-01-full-v2 eval-results/round-a eval-results/round-b
+
+# After reading the report: sanitize, store, aggregate, hash
+uv run python scripts/publish_eval_records.py publish 2027-01-full-v2 eval-results/round-a eval-results/round-b --reviewed
+
+# Anyone, later: re-hash every file and recompute every summary from the published records
+uv run python scripts/publish_eval_records.py verify
+```
+
+`publish` accepts behavioral and regrade records (schema 1 or 2; synthetic examples are
+refused). It collapses home-directory paths to `~`, redacts key shapes and e-mail addresses,
+and, only with `--reviewed`, writes `eval-records/<run-id>/`:
+
+| File | What it holds |
+|---|---|
+| `records/*.json.gz` | the sanitized records, gzip with a fixed timestamp so the bytes are stable |
+| `summary.md`, `summary.json` | `aggregate_results.py` run on those records, from that directory |
+| `MANIFEST.json` | every file's sha256 and size (compressed and not), the kinds, schema versions, models, CLI versions and commits in the records, the exact aggregation command, and what sanitizing changed |
+
+`verify` fails when a file's hash differs, a file is added or missing, or a summary does not
+come out byte for byte from the published records alone. `tests/test_publish_eval_records.py`
+runs it on every published run, so a published figure that stops recomputing fails CI. A
+published run is never overwritten: publish a new one.
+
+Records hold the model's full answers to the eval prompts. The prompts are synthetic, but an
+answer can quote a web page a skill fetched, and it is published as it is. That is why
+`--reviewed` exists: read the dry-run report and spot-check answers before publishing.
+
 ## Limitations
 
 - **The published 4.0.0 totals cannot be rebuilt from this checkout.** Their records are not
   in the repository, and some of the rules used to select them are not expressible from the
-  records (see the table above).
+  records (see the table above). If the maintainer's `eval-results/` still holds them, they can
+  be published with `publish_eval_records.py`, labelled as schema 1.
 - **No per-domain table.** Records name the skill, not its domain. Join the JSON
   summary's `counted_cases` with the skill tree for that.
 - **No variance estimate.** A case counts once, from one run. If that run used `--runs 3`, the

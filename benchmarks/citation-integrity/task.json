@@ -2,6 +2,11 @@
   "id": "citation-integrity",
   "title": "Citation integrity: real, mis-cited, fabricated, hijacked, retracted, and uncheckable references",
   "domain": "citation integrity",
+  "review": {
+    "status": "author",
+    "reviewers": [],
+    "note": "Fixtures and answer keys written for this suite (four of five tasks drafted by a Claude agent); numeric answers recomputed independently; no outside domain expert has reviewed the answer keys."
+  },
   "skill_dir": "skills/core/alterlab-citation-verifier",
   "allowed_tools": [
     "Read",

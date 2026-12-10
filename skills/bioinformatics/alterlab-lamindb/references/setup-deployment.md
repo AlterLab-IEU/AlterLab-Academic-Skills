@@ -46,8 +46,9 @@ pip install bionty
 # Wet lab functionality
 pip install lamindb-wetlab
 
-# Clinical data (OMOP CDM)
-pip install lamindb-clinical
+# Clinical data (OMOP CDM): the module is published as `omop` (laminlabs/omop);
+# there is no `lamindb-clinical` on PyPI
+pip install omop
 ```
 
 ### Verify Installation

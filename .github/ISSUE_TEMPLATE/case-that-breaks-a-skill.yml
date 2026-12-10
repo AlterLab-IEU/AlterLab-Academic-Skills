@@ -1,0 +1,61 @@
+name: Case that breaks a skill
+description: A real research request a skill answers wrongly, with the correct answer and its source. Accepted cases become eval cases.
+labels: [eval-case, external]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing a skill against your own expertise. The suite's eval cases were
+        written by the people (and the model) that wrote the skills, so cases from outside the
+        project are how shared blind spots get found. An accepted case becomes an eval case whose
+        id starts with `external-`, and you are credited in the commit.
+        Please do not paste unpublished data, personal data, or anything you may not share
+        under the repository's MIT licence.
+  - type: input
+    id: skill
+    attributes:
+      label: Skill
+      placeholder: e.g. alterlab-statistical-analysis
+    validations:
+      required: true
+  - type: textarea
+    id: request
+    attributes:
+      label: The request
+      description: What you asked, word for word, as a researcher would.
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Input files or data
+      description: Paste small inputs, or describe them. Synthetic data that shows the problem is ideal.
+  - type: textarea
+    id: got
+    attributes:
+      label: What the skill answered
+      description: The relevant part of the answer, and which model or app you used.
+    validations:
+      required: true
+  - type: textarea
+    id: correct
+    attributes:
+      label: The correct answer, and its source
+      description: What a competent expert in your field would answer, with a citation, standard or calculation that shows it.
+    validations:
+      required: true
+  - type: input
+    id: field
+    attributes:
+      label: Your field
+      description: So the case can be checked by someone in the same field.
+      placeholder: e.g. biostatistics, clinical nursing research
+    validations:
+      required: true
+  - type: checkboxes
+    id: licence
+    attributes:
+      label: Licence
+      options:
+        - label: I can share this case under the repository's MIT licence.
+          required: true

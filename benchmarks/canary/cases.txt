@@ -1,0 +1,20 @@
+# Live canary: a small, fixed set of eval cases run against a live model (audit #2, 2026-12).
+# One case per domain for 12 of the 18 domains. Every case: should_trigger, no `requires`
+# (keyless, runnable on any login), no artifact_checks, at most one fixture, no WebFetch or
+# WebSearch grant, and no long-form deliverable (a 50-page report, a structure prediction),
+# so a run stays small. Picked by that rule on 2026-12-10; edit with a reason in the commit.
+#
+#   uv run --frozen python scripts/run_evals.py --behavioral --runs 1 --case-file benchmarks/canary/cases.txt
+#   python3 scripts/canary_gate.py eval-results/          # the gate; see benchmarks/canary/README.md
+alterlab-datamol:standardize-and-descriptors
+alterlab-clinical-decision:nsclc-biomarker-cohort
+alterlab-skill-finder:use-alterlab-vague
+alterlab-dask:scale-pandas-groupby-multifile
+alterlab-markitdown:pdf-paper-to-markdown
+alterlab-benchling:register-dna-sequences-sdk
+alterlab-preregistration-discipline:no-frozen-plan-before-analysis
+alterlab-citation-graph:seed-doi-map
+alterlab-abm-mesa:schelling-segregation
+alterlab-akademik-tesvik:calculate-annual-score
+alterlab-figure-qa:proof-before-submission
+alterlab-academic-career:research-statement-r1

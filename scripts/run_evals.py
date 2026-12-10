@@ -83,6 +83,7 @@ REPO = Path(__file__).resolve().parent.parent
 if str(Path(__file__).resolve().parent) not in sys.path:  # sibling module, also when imported
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import artifact_checks  # noqa: E402  (scripts/artifact_checks.py)
+import skill_frontmatter  # noqa: E402  (scripts/skill_frontmatter.py)
 
 SKILLS = REPO / "skills"
 SCHEMA_PATH = REPO / "docs" / "evals.schema.json"
@@ -634,12 +635,54 @@ def _scoped_args(extra_args: list[str], workspace: str) -> list[str]:
     return [f"{a}(/{root}/**)" if a in _PATH_TOOLS else a for a in extra_args]
 
 
+# Credentials an arm may not see unless its case declares them (audit #4, 2026-12). Until 4.1.x
+# both arms inherited the runner's whole environment, so a "keyless" case could pass on an
+# NCBI_API_KEY or GITHUB_TOKEN that happened to be set on the maintainer's machine. A variable
+# whose name looks like a credential (the suffixes check_keyless.py uses) is withheld from both
+# arms unless the case lists it as ``requires: env:NAME``. The claude CLI's own login stays:
+# ANTHROPIC_* and CLAUDE_* always, and the cloud-provider variables when the CLI is set to use
+# Bedrock or Vertex. Names withheld are recorded on every case; values never are.
+CREDENTIAL_NAME = re.compile(
+    r"(?:^|_)(?:API_?KEY|ACCESS_?KEY|SECRET_?KEY|SECRET|TOKEN|PASSWORD|PASSWD|LIBRARY_ID|APP_KEY"
+    r"|CREDENTIALS?|PRIVATE_KEY|AUTH)(?:$|_)", re.IGNORECASE)
+_CLI_AUTH_PREFIXES = ("ANTHROPIC_", "CLAUDE_")
+_CASE_ENV: dict = {"allow": None}  # None: no case active (judges, metadata); else allowed names
+
+
+def _cli_auth_var(name: str) -> bool:
+    if name.startswith(_CLI_AUTH_PREFIXES):
+        return True
+    if os.environ.get("CLAUDE_CODE_USE_BEDROCK") and name.startswith("AWS_"):
+        return True
+    return bool(os.environ.get("CLAUDE_CODE_USE_VERTEX")
+                and (name.startswith(("GOOGLE_", "CLOUDSDK_", "GCLOUD_"))))
+
+
+def withheld_credentials(environ: dict | None = None, allow: set[str] | frozenset = frozenset()
+                         ) -> list[str]:
+    """Names of the credential-shaped variables an arm does not get."""
+    env = os.environ if environ is None else environ
+    return sorted(k for k in env if CREDENTIAL_NAME.search(k) and k not in allow
+                  and not _cli_auth_var(k))
+
+
+def case_env_allow(eval_obj: dict) -> frozenset[str]:
+    """The ``env:NAME`` requirements a case declares: the only credentials its arms may see."""
+    return frozenset(r[4:] for r in eval_obj.get("requires", []) or []
+                     if isinstance(r, str) and r.startswith("env:"))
+
+
 def _arm_env() -> dict:
-    """The CLI's environment minus anything that points into the checkout: PATH-like
-    variables lose those entries, any other variable naming a protected path is dropped."""
+    """The CLI's environment minus anything that points into the checkout (PATH-like variables
+    lose those entries, any other variable naming a protected path is dropped) and, while a case
+    runs, minus every credential the case does not declare (see ``CREDENTIAL_NAME``)."""
     prot = [str(REPO.resolve()), *_CONFINE.get("hidden", [])]
+    allow = _CASE_ENV["allow"]
+    withheld = set(withheld_credentials(allow=allow)) if allow is not None else set()
     env = {}
     for k, v in os.environ.items():
+        if k in withheld:
+            continue
         if not any(pp in v for pp in prot):
             env[k] = v
         elif k.endswith("PATH"):
@@ -688,8 +731,9 @@ def _run_contained(cmd: list[str], cwd: str, timeout: int) -> subprocess.Complet
     outlives the call (a leftover download kept writing into a deep-research workspace and
     crashed its cleanup; leftover training jobs ran for an hour and starved later arms)."""
     _SUBREAPER["on"] = _SUBREAPER["on"] or _become_subreaper()
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                            cwd=cwd, env=_arm_env(), start_new_session=hasattr(os, "killpg"))
+    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, text=True, cwd=cwd, env=_arm_env(),
+                            start_new_session=hasattr(os, "killpg"))
     try:
         out, err = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -1362,11 +1406,13 @@ def _answered_outcome(verdict: str, grading_notes: list[str]) -> str:
 
 
 def _frontmatter_value(skill_md: str, key: str) -> str | None:
-    if not skill_md.startswith("---"):
+    """A top-level frontmatter value, else the same key under ``metadata`` (``version``).
+    None when absent, empty, or when the frontmatter is not valid YAML (metadata only)."""
+    try:
+        flat, _ = skill_frontmatter.load_flat(skill_md)
+    except skill_frontmatter.FrontmatterError:
         return None
-    block = skill_md.split("---", 2)[1] if skill_md.count("---") >= 2 else ""
-    m = re.search(rf"^\s*{re.escape(key)}:\s*\"?([^\"\n]+)\"?\s*$", block, re.MULTILINE)
-    return m.group(1).strip() if m else None
+    return flat.get(key) or flat.get(f"metadata.{key}") or None
 
 
 def _quiet(cmd: list[str], cwd: Path | None = None) -> str | None:
@@ -1643,6 +1689,19 @@ def _grade_case(case: dict, model: str, timeout: int, runs: int, *,
         return {**record, "skilled": {**empty, "dimensions": _unrun_dimensions(e, True)},
                 "bare": {**empty, "dimensions": _unrun_dimensions(e, False)},
                 "rubric_delta": "rubric: INCONCLUSIVE (case not run)"}
+    allow = case_env_allow(e)
+    record["credentials"] = {"declared": sorted(allow),
+                             "withheld": withheld_credentials(allow=allow)}
+    _CASE_ENV["allow"] = allow
+    try:
+        return _grade_case_arms(case, record, e, model, timeout, runs, judge=judge,
+                                results_dir=results_dir, run_stamp=run_stamp)
+    finally:
+        _CASE_ENV["allow"] = None
+
+
+def _grade_case_arms(case: dict, record: dict, e: dict, model: str, timeout: int, runs: int, *,
+                     judge: str, results_dir: Path | None, run_stamp: str | None) -> dict:
     store = (results_dir / "artifacts" / run_stamp / _case_dir_name(record["case_id"])
              if results_dir is not None and run_stamp and e.get("artifact_checks") else None)
     with tempfile.TemporaryDirectory(prefix="alterlab-eval-", ignore_cleanup_errors=True) as tmp:
@@ -1665,6 +1724,27 @@ def _grade_case(case: dict, model: str, timeout: int, runs: int, *,
     return {**record, "skilled": skilled, "bare": bare,
             "rubric_delta": _delta(bare["dimensions"]["substantive"],
                                    skilled["dimensions"]["substantive"])}
+
+
+def select_cases(cases: list[dict], case_ids: list[str]) -> tuple[list[dict], list[str]]:
+    """Keep the cases named in ``case_ids``; return them and the ids that matched nothing.
+
+    An id is either an eval id (``"seed-doi-map"``, matched in every selected skill) or a
+    qualified ``"skill:eval-id"`` (``"alterlab-citation-graph:seed-doi-map"``), which is how a
+    case set spanning many skills, such as the live canary, names its cases."""
+    wanted = set(case_ids)
+
+    def key(c: dict) -> tuple[str, str]:
+        return str(c["eval"].get("id")), f"{c['skill']}:{c['eval'].get('id')}"
+
+    found = {k for c in cases for k in key(c) if k in wanted}
+    return [c for c in cases if wanted & set(key(c))], sorted(wanted - found)
+
+
+def read_case_file(path: Path) -> list[str]:
+    """Case ids from a file: one per line, ``#`` starts a comment."""
+    ids = [line.split("#", 1)[0].strip() for line in path.read_text(encoding="utf-8").splitlines()]
+    return [i for i in ids if i]
 
 
 def run_behavioral(skill_filter: str | None, timeout: int, runs: int,
@@ -1718,11 +1798,10 @@ def run_behavioral(skill_filter: str | None, timeout: int, runs: int,
 
     cases, skipped = _behavioral_cases(skill_filter, shard, skill_dir)
     if case_ids:
-        missing = sorted(set(case_ids) - {c["eval"].get("id") for c in cases})
+        cases, missing = select_cases(cases, case_ids)
         if missing:
             print(f"ERROR: no selected eval has id {', '.join(missing)}.", file=sys.stderr)
             return 2
-        cases = [c for c in cases if c["eval"].get("id") in set(case_ids)]
     if shard:
         print(f"Shard {shard[0]}/{shard[1]} of the corpus.")
     print(f"{len(cases)} case(s) selected"
@@ -2306,19 +2385,9 @@ then one sentence of justification."""
 
 
 def _read_name_desc(skill_dir: Path) -> tuple[str, str]:
-    """Return (name, description) from a SKILL.md's flat frontmatter (tolerant parse)."""
-    lines = (skill_dir / "SKILL.md").read_text(encoding="utf-8").split("\n")
-    name = desc = ""
-    if not lines or lines[0].strip() != "---":
-        return skill_dir.name, ""
-    for line in lines[1:]:
-        if line.strip() == "---":
-            break
-        if line.startswith("name:"):
-            name = line.partition(":")[2].strip().strip('"')
-        elif line.startswith("description:"):
-            desc = line.partition(":")[2].strip().strip('"')
-    return (name or skill_dir.name), desc
+    """Return (name, description) from a SKILL.md's frontmatter (shared YAML reader)."""
+    fm, _ = skill_frontmatter.load_flat((skill_dir / "SKILL.md").read_text(encoding="utf-8"))
+    return (fm.get("name") or skill_dir.name), fm.get("description", "")
 
 
 def skill_catalog() -> dict[str, tuple[str, str]]:
@@ -2538,6 +2607,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--case", metavar="ID", action="append", default=None,
                     help="(behavioral) only run the eval with this id; repeatable. Use it to "
                          "re-test cases whose eval changed while the skill itself did not")
+    ap.add_argument("--case-file", metavar="FILE", default=None,
+                    help="(behavioral) run the cases listed in FILE, one 'skill:eval-id' per line "
+                         "(e.g. benchmarks/canary/cases.txt); combines with --case")
     ap.add_argument("--max-infra-errors", type=int, default=6,
                     help="(behavioral) abort after this many consecutive infrastructure errors; "
                          "remaining cases are NOT_RUN (default 6)")
@@ -2615,11 +2687,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.behavioral:
         if args.runs < 1:
             ap.error("--runs must be >= 1")
+        case_ids = list(args.case or [])
+        if args.case_file:
+            case_ids += read_case_file(Path(args.case_file))
         return run_behavioral(args.skill, args.timeout, args.runs, shard,
                               results_dir=results_dir,
                               skill_dir=Path(args.skill_dir).resolve() if args.skill_dir else None,
                               max_infra_streak=max(1, args.max_infra_errors),
-                              case_ids=args.case, judge=judge)
+                              case_ids=case_ids or None, judge=judge)
     if args.activation:
         if args.runs < 1:
             ap.error("--runs must be >= 1")

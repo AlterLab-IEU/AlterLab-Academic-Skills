@@ -2,6 +2,11 @@
   "id": "docentlik",
   "title": "Doçentlik (ÜAK) minimum-condition check for synthetic candidate dossiers",
   "domain": "Turkish academic promotion / ÜAK doçentlik application criteria (2026 Mart, TABLO 9 Mühendislik and TABLO 11 Sosyal)",
+  "review": {
+    "status": "author",
+    "reviewers": [],
+    "note": "Fixtures and answer keys written for this suite (four of five tasks drafted by a Claude agent); numeric answers recomputed independently; no outside domain expert has reviewed the answer keys."
+  },
   "skill_dir": "skills/turkish-academia/alterlab-docentlik-eligibility",
   "allowed_tools": [
     "Read",

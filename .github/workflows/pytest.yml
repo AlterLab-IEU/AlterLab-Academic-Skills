@@ -4,18 +4,31 @@ on:
   push:
     branches: [main]
   pull_request:
+    # `labeled`: adding the live-canary label to a PR runs the live canary job below.
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - "skills/**"
       - "mcp-servers/**"
       - "scripts/**"
       - "tests/**"
+      - "benchmarks/**"
+      - "eval-records/**"
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/pytest.yml"
-  # Run the behavioral / activation jobs (below) on demand: gh workflow run pytest.yml
-  # They are manual only — there is no scheduled run. The usual way to grade skills is
-  # locally in Claude Code: uv run python scripts/run_evals.py --behavioral --skill <name>
+  # Live jobs (they need the ANTHROPIC_API_KEY repo secret and spend API budget):
+  #   gh workflow run pytest.yml                    full behavioral suite + activation harness
+  #   gh workflow run pytest.yml -f live=canary     the 12-case live canary only
+  # A maintainer can also add the `live-canary` label to a PR. There is no scheduled run. The
+  # usual way to grade skills is locally in Claude Code:
+  #   uv run python scripts/run_evals.py --behavioral --skill <name>
   workflow_dispatch:
+    inputs:
+      live:
+        description: "Which live job to run"
+        type: choice
+        options: [all, canary]
+        default: all
 
 jobs:
   pytest:
@@ -48,21 +61,50 @@ jobs:
         run: python -m compileall skills/ mcp-servers/ -q
 
       - name: Ruff lint (skills, scripts, tests, mcp-servers)
-        run: uv run ruff check skills/ scripts/ tests/ mcp-servers/
+        run: uv run --frozen ruff check skills/ scripts/ tests/ mcp-servers/
 
       - name: Run schema tests
         run: uv run --frozen pytest tests/ -ra --tb=short
 
       - name: Eval coverage (strict)
         # Every skill must ship a valid evals.json; --strict exits non-zero otherwise.
-        run: uv run python scripts/run_evals.py --strict
+        run: uv run --frozen python scripts/run_evals.py --strict
+
+  loader-discovery:
+    name: real Claude Code loader registers every skill (no login)
+    # Installs each install profile (benchmarks/activation/cases.json) into a throwaway plugin
+    # and starts the real claude CLI on it. The CLI's init event lists the skills it registered
+    # before any request, and discovery names a model id the API rejects, so this needs no
+    # secret and spends nothing. Fails if any skill is not registered (audit #9).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.2.0
+        with:
+          enable-cache: true
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Install Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Discovery in the real loader, every profile
+        run: uv run --frozen python scripts/loader_activation.py --discover --results-dir ""
+
+      - name: Loader tests (real CLI)
+        run: uv run --frozen pytest tests/test_loader_activation.py -ra
 
   behavioral:
     name: behavioral evals (full, manual)
     # Manual dispatch only — shells out to the claude CLI and LLM-judges output,
     # so it is slow and consumes API budget. Requires the ANTHROPIC_API_KEY repo
     # secret (without it every eval errors `claude CLI exited 1`).
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.live != 'canary'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -89,14 +131,14 @@ jobs:
       - name: Run behavioral evals
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: uv run python scripts/run_evals.py --behavioral
+        run: uv run --frozen python scripts/run_evals.py --behavioral
 
   activation:
     name: activation harness (auto-selection rate)
     # Manual dispatch only — measures whether the model selects the right skill from
     # its description among same-domain distractors (Anthropic's 90%+ activation bar)
     # and the cross-fire rate. CLI + API budget, so it is not a per-PR gate.
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.live != 'canary'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -123,4 +165,55 @@ jobs:
       - name: Measure activation rate
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: uv run python scripts/run_evals.py --activation
+        run: uv run --frozen python scripts/run_evals.py --activation
+
+  canary:
+    name: live canary (12 cases, one run each)
+    # A small live regression set (benchmarks/canary/cases.txt): one keyless case per domain
+    # for 12 domains, one run per arm. Runs on `gh workflow run pytest.yml -f live=canary` and
+    # on pull requests a maintainer labels `live-canary` (fork PRs never receive secrets).
+    # The gate (scripts/canary_gate.py) fails when fewer than 10 cases get a verdict or fewer
+    # than 75% of graded cases pass. The release workflow runs the same canary.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.live == 'canary') ||
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'live-canary'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.2.0
+        with:
+          enable-cache: true
+
+      - name: Require the ANTHROPIC_API_KEY secret
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::The ANTHROPIC_API_KEY repo secret is not set, so the canary cannot run. Add it under Settings > Secrets and variables > Actions, or run it locally: uv run python scripts/run_evals.py --behavioral --runs 1 --case-file benchmarks/canary/cases.txt"
+            exit 1
+          fi
+
+      - name: Install Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Run the canary
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          set +e
+          uv run --frozen python scripts/run_evals.py --behavioral --runs 1 \
+            --case-file benchmarks/canary/cases.txt --results-dir canary-results
+          echo "run_evals exit: $? (the gate below decides)"
+
+      - name: Canary gate
+        run: python3 scripts/canary_gate.py canary-results --md-out "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the canary record
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: canary-results
+          path: canary-results/
+          if-no-files-found: ignore

@@ -1,7 +1,7 @@
 {
   "summary": {
     "version": "4.1.0",
-    "generated_at": "2026-12-03",
+    "generated_at": "2026-12-10",
     "total": 241,
     "per_domain": {
       "bioinformatics": 38,
@@ -465,7 +465,7 @@
       "domain": "bioinformatics",
       "description": "Manage, annotate, and trace biological data with LaminDB, an open-source FAIR data framework that makes datasets queryable, versioned, and reproducible. Use when registering or querying biological datasets (scRNA-seq, spatial, flow cytometry), validating and curating data against ontologies (genes, cell types, diseases, tissues), tracking data lineage and computational workflows, building data lakehouses, or wiring integrations with Nextflow, Snakemake, W&B, or MLflow. Part of the AlterLab Academic Skills suite.",
       "license": "Apache-2.0",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "compatibility": "No API key required: a local SQLite instance (`lamin init --storage ./db`) registers, annotates, validates against ontologies, and queries datasets with full lineage, entirely offline under `uv run python` with `lamindb` installed (2.10.0 as of 2026-09, Python >= 3.10; a meta-package over `lamindb-core[full]`). Shared cloud/Postgres instances (`lamin login`) and S3/MinIO/R2 storage backends are optional and use a Lamin account and cloud-storage keys.",
       "allowed_tools": [
         "Read",
@@ -512,7 +512,7 @@
       "domain": "bioinformatics",
       "description": "Analyze Neuropixels 1.0/2.0 extracellular electrophysiology with SpikeInterface — load SpikeGLX/Open Ephys recordings, preprocess and motion-correct, run Kilosort4 spike sorting, compute quality metrics, apply Allen/IBL curation, and do AI-assisted visual inspection. Use when working with neural recordings, spike sorting, or extracellular electrophysiology, or when the user mentions Neuropixels, SpikeGLX, Open Ephys, Kilosort, quality metrics, or unit curation. Part of the AlterLab Academic Skills suite.",
       "license": "MIT",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "compatibility": "Self-contained — runs under `uv run python` with the skill's Python package installed; no API key or account required. Written for SpikeInterface 0.104/0.105 (current 0.105.0, released 2026-09-21), which requires Python >= 3.10. Kilosort4 needs a CUDA GPU; the internal CPU sorters do not.",
       "allowed_tools": [
         "Read",
@@ -873,7 +873,7 @@
       "description": "Train deep generative models for single-cell omics with scvi-tools — probabilistic batch correction and integration (scVI), reference-mapping transfer learning (scArches), differential expression with uncertainty, and multimodal models (totalVI for CITE-seq, MultiVI for multiome). Use when correcting batch effects, integrating multimodal data, or doing advanced probabilistic single-cell modeling — for standard analysis pipelines use scanpy. Part of the AlterLab Academic Skills suite.",
       "license": "MIT",
       "version": "1.1.2",
-      "compatibility": "Self-contained — runs under `uv run --python \\\">=3.12\\\" --with scvi-tools`; no API key or account required. Written for scvi-tools 1.5 (current 1.5.1 as of 2026-09), which requires Python >= 3.12. A GPU is optional but makes training practical on large datasets.",
+      "compatibility": "Self-contained — runs under `uv run --python \">=3.12\" --with scvi-tools`; no API key or account required. Written for scvi-tools 1.5 (current 1.5.1 as of 2026-09), which requires Python >= 3.12. A GPU is optional but makes training practical on large datasets.",
       "allowed_tools": [
         "Read",
         "Write",
@@ -3130,7 +3130,7 @@
       "description": "Explore a single PDF in depth — parse it once, then answer questions across its sections, figures, tables, and appendices — comparing methods across sections, extracting every instance of a pattern within the document, and reading values off its charts and tables. Use when interrogating one paper or report end-to-end, pulling every occurrence of something inside a document, or reading data from a figure/table in a PDF, serving the literature-review and paper-review pipeline. To build a comparison table across MANY papers prefer alterlab-pdf-extract; to simply convert a PDF to Markdown prefer alterlab-markitdown; for reference/citation management prefer alterlab-pyzotero. Part of the AlterLab Academic Skills suite.",
       "license": "MIT",
       "version": "1.0.1",
-      "compatibility": "Runs as `uv run --python \\\">=3.11\\\" --with pymupdf python script.py` (no install step) with PyMuPDF (`pymupdf` >= 1.24; 1.28.x current as of 2026-09; AGPL-3.0 or commercial license) and/or pdfplumber (>= 0.11; MIT); scanned pages need an OCR pass (Tesseract via PyMuPDF or `ocrmypdf`). No GPU or account required. Parses the PDF once into a section/figure/table index that later questions reuse; large scanned PDFs are slower due to OCR.",
+      "compatibility": "Runs as `uv run --python \">=3.11\" --with pymupdf python script.py` (no install step) with PyMuPDF (`pymupdf` >= 1.24; 1.28.x current as of 2026-09; AGPL-3.0 or commercial license) and/or pdfplumber (>= 0.11; MIT); scanned pages need an OCR pass (Tesseract via PyMuPDF or `ocrmypdf`). No GPU or account required. Parses the PDF once into a section/figure/table index that later questions reuse; large scanned PDFs are slower due to OCR.",
       "allowed_tools": [
         "Read",
         "Write",
@@ -5232,7 +5232,7 @@
       "description": "Creates and edits images for research communication with no API key — Claude draws illustrations, concept art, icons, backgrounds and slide/poster visuals as code (SVG, TikZ, matplotlib) rendered locally with exact, editable text, and edits existing images with Pillow (crop, annotate, scale bars, redaction, overlays). Photorealistic generation and AI edits (FLUX.2, Gemini 3.1 Flash Image via OpenRouter) are an optional extra with OPENROUTER_API_KEY. Use when the request is to generate or edit a photo, illustration, artwork, concept art, poster hero image, or presentation/slide visual asset — anything that is not a technical diagram, an infographic, or a data chart. For flowcharts, circuits, pathways, neural-net architectures, and technical/methodology diagrams use alterlab-scientific-schematics; for infographics that lay out statistics or timelines use alterlab-infographics; for plotting numeric data (scatter, bar, line) use alterlab-matplotlib instead. Part of the AlterLab Academic Skills suite.",
       "license": "MIT",
       "version": "1.2.0",
-      "compatibility": "No API key required. Code-drawn images render via `uv run --python \\\">=3.11\\\" --with cairosvg --with pillow` (needs the Cairo library); edits use Pillow. Optional AI backend: OPENROUTER_API_KEY and requests; default model overridable with ALTERLAB_IMAGE_MODEL.",
+      "compatibility": "No API key required. Code-drawn images render via `uv run --python \">=3.11\" --with cairosvg --with pillow` (needs the Cairo library); edits use Pillow. Optional AI backend: OPENROUTER_API_KEY and requests; default model overridable with ALTERLAB_IMAGE_MODEL.",
       "allowed_tools": [
         "Read",
         "Write",
@@ -5255,7 +5255,7 @@
       "description": "Creates professional infographics with no API key: Claude lays the graphic out as code (SVG, with charts computed from the numbers), renders it locally to PNG/PDF with every word and figure exact, sources statistics with web search when asked, each tied to a citation, then reviews the render itself against a document-type quality threshold and iterates — 10 infographic types, 8 industry styles, colorblind-safe palettes. Optional AI raster generation (Nano Banana Pro, Gemini review, Perplexity research via OpenRouter) with OPENROUTER_API_KEY. Use when the request is for an infographic, data-story graphic, statistical poster, comparison chart, timeline, process/how-to visual, or list/social graphic that pairs a designed layout with figures. Use alterlab-scientific-schematics instead for technical flowcharts, CONSORT/PRISMA, pathways, or architecture diagrams; alterlab-generate-image for non-infographic illustrations; alterlab-matplotlib for exact plots of a dataset. Part of the AlterLab Academic Skills suite.",
       "license": "MIT",
       "version": "1.2.0",
-      "compatibility": "No API key required. Renders locally via `uv run --python \\\">=3.11\\\" --with cairosvg --with pillow` (needs the Cairo library); research uses Claude's own web search. Optional AI backend (--backend ai): OPENROUTER_API_KEY and requests; models via ALTERLAB_IMAGE_MODEL / ALTERLAB_REVIEW_MODEL.",
+      "compatibility": "No API key required. Renders locally via `uv run --python \">=3.11\" --with cairosvg --with pillow` (needs the Cairo library); research uses Claude's own web search. Optional AI backend (--backend ai): OPENROUTER_API_KEY and requests; models via ALTERLAB_IMAGE_MODEL / ALTERLAB_REVIEW_MODEL.",
       "allowed_tools": [
         "Read",
         "Write",
@@ -5374,7 +5374,7 @@
       "description": "Creates publication-quality scientific diagrams with no API key - Claude draws the diagram as code (SVG, TikZ/PGF, schemdraw for circuits), renders it locally to PNG/PDF with exact, editable labels, then reviews the render itself against a document-type quality threshold (journal 8.5/10, poster 7.0, ...) and revises until it passes (max 2 iterations). Use when the request is for a rendered technical or scientific diagram — CONSORT/PRISMA flowcharts, neural-network architectures, system/block diagrams, biological pathways, circuits, or other complex scientific visuals. Optional AI raster generation (Nano Banana 2 with Gemini review, via OpenRouter) when OPENROUTER_API_KEY is set. For general photos, illustrations, or artwork use alterlab-generate-image; for infographics use alterlab-infographics; for editable text-based Mermaid diagrams use alterlab-mermaid. Part of the AlterLab Academic Skills suite.",
       "license": "MIT",
       "version": "1.2.0",
-      "compatibility": "No API key required. Renders locally: SVG via `uv run --python \\\">=3.11\\\" --with cairosvg --with pillow` (needs the Cairo library), TikZ via pdflatex/lualatex/xelatex/tectonic, circuits via schemdraw. Optional AI backend (--backend ai): OPENROUTER_API_KEY and requests; models via ALTERLAB_IMAGE_MODEL / ALTERLAB_REVIEW_MODEL.",
+      "compatibility": "No API key required. Renders locally: SVG via `uv run --python \">=3.11\" --with cairosvg --with pillow` (needs the Cairo library), TikZ via pdflatex/lualatex/xelatex/tectonic, circuits via schemdraw. Optional AI backend (--backend ai): OPENROUTER_API_KEY and requests; models via ALTERLAB_IMAGE_MODEL / ALTERLAB_REVIEW_MODEL.",
       "allowed_tools": [
         "Read",
         "Write",
@@ -5632,7 +5632,7 @@
       "description": "Converts a finished academic paper (PDF or LaTeX source) into promotional and presentation formats with no API key — Claude reads the paper and builds an interactive project website (static HTML/CSS for GitHub Pages; Paper2Web), a print-ready conference poster (LaTeX with QR code; Paper2Poster), a narrated video abstract (slides, script, local text-to-speech or the author's voice, captions, assembled with ffmpeg; Paper2Video), and social/PR summaries, using the paper's real figures and numbers. The third-party Paper2All pipeline (LLM calls via OpenRouter/OpenAI) is an optional route. Use when disseminating a paper, preparing for a conference, building an explorable academic homepage, generating a video abstract, or producing a poster from a finished paper. For a hand-built LaTeX poster use alterlab-latex-posters; for a talk deck use alterlab-scientific-slides. Part of the AlterLab Academic Skills suite.",
       "license": "MIT",
       "version": "1.2.0",
-      "compatibility": "No API key required. Helpers run via `uv run --python \\\">=3.11\\\"` with pymupdf (figure extraction), piper-tts (local narration) and weasyprint (optional site preview); posters compile with pdflatex (tikzposter, qrcode); video needs ffmpeg. Optional Paper2All pipeline: OPENROUTER_API_KEY / OPENAI_API_KEY, LibreOffice, Poppler; its talking-head video needs an NVIDIA GPU.",
+      "compatibility": "No API key required. Helpers run via `uv run --python \">=3.11\"` with pymupdf (figure extraction), piper-tts (local narration) and weasyprint (optional site preview); posters compile with pdflatex (tikzposter, qrcode); video needs ffmpeg. Optional Paper2All pipeline: OPENROUTER_API_KEY / OPENAI_API_KEY, LibreOffice, Poppler; its talking-head video needs an NVIDIA GPU.",
       "allowed_tools": [
         "Read",
         "Write",
@@ -5756,7 +5756,7 @@
       "description": "Builds slide decks for research talks with no API key — editable PowerPoint generated from a deck plan (python-pptx) or LaTeX Beamer, slide visuals drawn as code and rendered locally, plus slide structure, design templates, timing guidance, and visual validation of every page. Optional AI-generated full-slide images (Nano Banana Pro via OpenRouter) when OPENROUTER_API_KEY is set. Use when making conference presentations, seminar talks, research presentations, thesis-defense slides, or any scientific talk deck. For a research poster use alterlab-latex-posters or alterlab-pptx-posters; to auto-generate a narrated video from a paper use alterlab-paper-2-web. Part of the AlterLab Academic Skills suite.",
       "license": "MIT",
       "version": "1.2.0",
-      "compatibility": "No API key required. PowerPoint output via `uv run --python \\\">=3.11\\\" --with python-pptx --with pillow`; LaTeX Beamer needs pdflatex; LibreOffice (soffice) exports PPTX to PDF for review; validation helpers use pymupdf, pypdf and Pillow; code-drawn visuals render with cairosvg. Optional AI slide images: OPENROUTER_API_KEY (prompts and attached figures go to Google Gemini models via OpenRouter).",
+      "compatibility": "No API key required. PowerPoint output via `uv run --python \">=3.11\" --with python-pptx --with pillow`; LaTeX Beamer needs pdflatex; LibreOffice (soffice) exports PPTX to PDF for review; validation helpers use pymupdf, pypdf and Pillow; code-drawn visuals render with cairosvg. Optional AI slide images: OPENROUTER_API_KEY (prompts and attached figures go to Google Gemini models via OpenRouter).",
       "allowed_tools": [
         "Read",
         "Write",
