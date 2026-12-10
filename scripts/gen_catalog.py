@@ -43,14 +43,13 @@ Regenerates the catalog to memory and:
   2. tolerantly extracts the skill count printed in ``README.md`` and
      ``README.tr-TR.md`` and verifies it equals ``summary.total``.
 
-The README extraction is deliberately tolerant: it scans for any integer that
-appears next to a skill-count signal (a badge like ``Skills-180``/``Beceri-180``,
-or a number adjacent to the words "skill"/"beceri"). It collects every such
-candidate and requires the catalog total to be among them, so cosmetic prose
-changes elsewhere in the README do not break CI, but a stale headline count does.
+The headline check reads only whole-suite statements (the badge, the hero and footer lines,
+"Total: N skills", the Turkish forms, the domain count) in the READMEs, CLAUDE.md, pyproject.toml,
+package.json, marketplace.json and CITATION.cff, and requires EVERY one to equal the catalog.
+Per-section counts ("Core Pipeline — 7 Skills") are not headlines and are ignored.
 
 Regenerate after adding/removing/moving skills:  uv run python scripts/gen_catalog.py
-Verify it is up to date + READMEs agree (CI):     uv run python scripts/gen_catalog.py --check
+Verify it is up to date + headlines agree (CI):   uv run python scripts/gen_catalog.py --check
 """
 from __future__ import annotations
 
@@ -182,62 +181,91 @@ def build_catalog() -> dict:
     return {"summary": summary, "skills": skills}
 
 
-# --- README count extraction (tolerant) -------------------------------------
+# --- Headline counts (strict) ----------------------------------------------
 #
-# The READMEs sprinkle many numbers next to the word "skill"/"beceri" — section
-# headers ("Core Pipeline — 7 Skills"), feature rows ("39 Database ... Skills"),
-# etc. Those are per-section, not the suite total. We therefore extract only the
-# HEADLINE total signals, which are unambiguous:
+# The READMEs sprinkle many numbers next to the word "skill"/"beceri": section headers
+# ("Core Pipeline — 7 Skills"), feature rows ("39 Database ... Skills"). Those are per-section,
+# not the suite total. Only HEADLINE statements are read, each pinned by a whole-suite form:
 #
-#   1. the shield badge   ``Skills-180`` / ``Beceri-180``      (machine-readable)
-#   2. the hero/summary prose ``180 ... skills`` / ``180 ... beceri`` qualified by
-#      a "whole-suite" word (purpose-built / Claude AI / Toplam / purpose ...),
+#   * the shield badge                     ``Skills-241`` / ``Beceri-241``
+#   * "241 purpose-built ...", "241 ... Claude AI/Agent skills", "All 241 skills",
+#     "241 skills ·", "Total: 241 skills", and the Turkish forms ("Toplam: 241 beceri",
+#     "241 Claude Agent Skills becerisi", "241 becerinin tamamı", "241 beceri ·")
+#   * the suite's domain count: "18 domains", "18 domain categories", "18 research domains",
+#     "across 18 categories", "18 alan"
 #
-# and require the catalog total to be among them. This stays tolerant of prose
-# rewording while ignoring the incidental per-section counts.
-_BADGE_RE = re.compile(r"(?:Skills|Beceri)-(\d{2,4})", re.IGNORECASE)
-# EN hero/footer totals. Each alternative pins a whole-suite qualifier so the
-# per-section headers ("(39 Skills)", "(25 Skills)") are NOT matched:
-#   - "180 purpose-built ... skills"      (hero + summary prose)
-#   - "180 ... Claude AI skills"          (hero variant)
-#   - "180 skills ·"                      (footer "180 skills · 13 domains")
-_HERO_EN_RE = re.compile(
-    r"(\d{2,4})\s+purpose-built\b"
-    r"|(\d{2,4})\s+(?:[\w-]+\s+){0,3}Claude\s+AI\s+skills?\b"
-    r"|(\d{2,4})\s+skills?\s*[·•|]",
-    re.IGNORECASE,
-)
-# Turkish total: only the explicit "Toplam: 180 beceri" / "180 ... Claude AI
-# becerisi" headline forms — not the per-folder comments ("25 ... beceri").
-_HERO_TR_RE = re.compile(
-    r"Toplam[:\s]+(\d{2,4})\s+(?:adet\s+)?beceri\b"
-    r"|(\d{2,4})\s+(?:adet\s+)?(?:[\w-]+\s+){0,3}Claude\s+AI\s+beceri",
-    re.IGNORECASE,
-)
+# Until 4.1.x the check passed when the total was merely AMONG the numbers found, so a stale
+# "180 skills" next to a fresh "241" went through (audit #8). Now every headline number in every
+# file below must equal the catalog's own count.
+_SKILL_HEADLINE_RES = [
+    re.compile(r"\b(?:Skills|Beceri)-(\d{2,4})\b", re.IGNORECASE),          # badge
+    re.compile(r"\b(\d{2,4})\s+purpose-built\b", re.IGNORECASE),
+    re.compile(r"\b(\d{2,4})\s+(?:[\w-]+\s+){0,3}Claude\s+(?:AI|Agent)\s+skills?\b", re.IGNORECASE),
+    re.compile(r"\b(\d{2,4})\s+(?:[\w-]+\s+){0,2}Claude\s+skills?\b", re.IGNORECASE),
+    re.compile(r"\bAll\s+(\d{2,4})\s+skills\b", re.IGNORECASE),
+    re.compile(r"\b(\d{2,4})\s+skills?\s*[·•|]", re.IGNORECASE),
+    re.compile(r"\bTotal[:\s*]+(\d{2,4})\s+skills\b", re.IGNORECASE),
+    re.compile(r"\b(?:suite|library)\s+of\s+(\d{2,4})\s+(?:Agent\s+)?skills\b", re.IGNORECASE),
+    re.compile(r"\bToplam[:\s]+(\d{2,4})\s+(?:adet\s+)?beceri\b", re.IGNORECASE),
+    re.compile(r"\b(\d{2,4})\s+(?:adet\s+)?(?:[\w-]+\s+){0,3}Claude\s+(?:AI|Agent)\s+(?:Skills\s+)?beceri",
+               re.IGNORECASE),
+    re.compile(r"\b(\d{2,4})\s+becerinin\s+tamam", re.IGNORECASE),
+    re.compile(r"\b(\d{2,4})\s+beceri\s*[·•|]", re.IGNORECASE),
+]
+_DOMAIN_HEADLINE_RES = [
+    re.compile(r"\b(\d{1,3})\s+(?:research\s+)?domains\b", re.IGNORECASE),
+    re.compile(r"\b(\d{1,3})\s+domain\s+categories\b", re.IGNORECASE),
+    re.compile(r"\bacross\s+(\d{1,3})\s+categories\b", re.IGNORECASE),
+    re.compile(r"\b(\d{1,3})\s+alan\b", re.IGNORECASE),
+]
+# Files whose headline numbers must agree with the catalog. The READMEs must state the total.
+HEADLINE_FILES: list[tuple[str, bool]] = [
+    ("README.md", True),
+    ("README.tr-TR.md", True),
+    ("CLAUDE.md", False),
+    ("pyproject.toml", False),
+    ("package.json", False),
+    (".claude-plugin/marketplace.json", False),
+    ("CITATION.cff", False),
+]
 
 
-def _first_group(m: re.Match) -> int:
-    """Return the single populated capture group of an alternation match as int."""
-    return int(next(g for g in m.groups() if g is not None))
+def headline_counts(path: Path, patterns: list[re.Pattern] | None = None) -> list[tuple[int, str]]:
+    """Every headline number in ``path`` as ``(number, matched text)``; [] if the file is absent."""
+    if not path.is_file():
+        return []
+    text = path.read_text(encoding="utf-8")
+    found: list[tuple[int, str]] = []
+    seen: set[tuple[int, int]] = set()
+    for rx in patterns if patterns is not None else _SKILL_HEADLINE_RES:
+        for m in rx.finditer(text):
+            key = (m.start(1), m.end(1))
+            if key not in seen:
+                seen.add(key)
+                found.append((int(m.group(1)), " ".join(m.group(0).split())))
+    return found
 
 
 def extract_readme_counts(path: Path) -> set[int]:
-    """Return the HEADLINE skill-count integers declared in ``path``.
+    """The distinct headline skill totals stated in ``path`` (kept for callers of 4.1.x)."""
+    return {n for n, _ in headline_counts(path)}
 
-    Looks only at the badge (``Skills-180``/``Beceri-180``) and the hero/summary
-    prose ("180 purpose-built Claude AI skills" / "180 ... beceri" / "Toplam:
-    180 beceri"), which state the whole-suite total — not the per-section counts
-    scattered through headers and feature rows. Empty set if the file is absent."""
-    if not path.is_file():
-        return set()
-    text = path.read_text(encoding="utf-8")
-    found: set[int] = set()
-    for m in _BADGE_RE.finditer(text):
-        found.add(int(m.group(1)))
-    for rx in (_HERO_EN_RE, _HERO_TR_RE):
-        for m in rx.finditer(text):
-            found.add(_first_group(m))
-    return found
+
+def headline_problems(total: int, domains: int, root: Path = REPO) -> list[str]:
+    """Every headline skill or domain count that disagrees with the catalog."""
+    problems: list[str] = []
+    for rel, required in HEADLINE_FILES:
+        path = root / rel
+        skills = headline_counts(path)
+        if required and not skills:
+            problems.append(f"{rel}: no headline skill count found to verify against total={total}")
+        for n, snippet in skills:
+            if n != total:
+                problems.append(f"{rel}: headline says {n} skills ({snippet!r}); the catalog has {total}")
+        for n, snippet in headline_counts(path, _DOMAIN_HEADLINE_RES):
+            if n != domains:
+                problems.append(f"{rel}: headline says {n} domains ({snippet!r}); the catalog has {domains}")
+    return problems
 
 
 def render(catalog: dict) -> str:
@@ -262,14 +290,8 @@ def run_check(catalog: dict, rendered: str) -> int:
         )
 
     total = catalog["summary"]["total"]
-    for label, path in (("README.md", README), ("README.tr-TR.md", README_TR)):
-        counts = extract_readme_counts(path)
-        if not counts:
-            problems.append(f"{label}: no skill-count number found to verify against total={total}")
-        elif total not in counts:
-            problems.append(
-                f"{label}: headline skill count {sorted(counts)} does not include catalog total={total}"
-            )
+    domains = len(catalog["summary"]["per_domain"])
+    problems += headline_problems(total, domains)
 
     if problems:
         print("gen_catalog --check FAILED:", file=sys.stderr)
@@ -281,7 +303,7 @@ def run_check(catalog: dict, rendered: str) -> int:
     print(
         f"gen_catalog --check OK: {total} skills, "
         f"{cov['with_evals']}/{cov['total']} with evals, "
-        f"READMEs agree on total={total}."
+        f"every headline agrees on {total} skills and {domains} domains."
     )
     return 0
 
