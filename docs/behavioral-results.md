@@ -22,6 +22,16 @@ reported separately in [`benchmark-results.md`](benchmark-results.md).
 > this repository. Future summaries should be generated with `scripts/aggregate_results.py`
 > from versioned records; see [`eval-aggregation.md`](eval-aggregation.md), which also lists
 > the rules above that the records cannot express.
+>
+> **Added 2026-12-10 (no figure on this page was changed).** An external audit pointed out that
+> nobody can recompute these totals. The publishing path now exists
+> (`scripts/publish_eval_records.py`, [Publishing records](eval-aggregation.md#publishing-records-scriptspublish_eval_recordspy)):
+> the next headline figure will be published with its sanitized records, its summary and a
+> hash manifest under `eval-records/`, and CI recomputes it on every change. Until then, read the
+> figures below as the maintainer's report, not as a reproducible result. They were also run
+> before eval arms stopped inheriting the runner's credentials (see
+> [Isolation](evals.md#isolation)), so a "keyless" case could have used a key set on the runner;
+> nothing recorded says whether any did.
 
 A PASS means an answer met the checks its case's author wrote, on this runner, on the day it
 ran. It does not show research correctness beyond what those checks ask, and it is not a
