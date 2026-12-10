@@ -83,6 +83,7 @@ REPO = Path(__file__).resolve().parent.parent
 if str(Path(__file__).resolve().parent) not in sys.path:  # sibling module, also when imported
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import artifact_checks  # noqa: E402  (scripts/artifact_checks.py)
+import skill_frontmatter  # noqa: E402  (scripts/skill_frontmatter.py)
 
 SKILLS = REPO / "skills"
 SCHEMA_PATH = REPO / "docs" / "evals.schema.json"
@@ -1362,11 +1363,13 @@ def _answered_outcome(verdict: str, grading_notes: list[str]) -> str:
 
 
 def _frontmatter_value(skill_md: str, key: str) -> str | None:
-    if not skill_md.startswith("---"):
+    """A top-level frontmatter value, else the same key under ``metadata`` (``version``).
+    None when absent, empty, or when the frontmatter is not valid YAML (metadata only)."""
+    try:
+        flat, _ = skill_frontmatter.load_flat(skill_md)
+    except skill_frontmatter.FrontmatterError:
         return None
-    block = skill_md.split("---", 2)[1] if skill_md.count("---") >= 2 else ""
-    m = re.search(rf"^\s*{re.escape(key)}:\s*\"?([^\"\n]+)\"?\s*$", block, re.MULTILINE)
-    return m.group(1).strip() if m else None
+    return flat.get(key) or flat.get(f"metadata.{key}") or None
 
 
 def _quiet(cmd: list[str], cwd: Path | None = None) -> str | None:
@@ -2306,19 +2309,9 @@ then one sentence of justification."""
 
 
 def _read_name_desc(skill_dir: Path) -> tuple[str, str]:
-    """Return (name, description) from a SKILL.md's flat frontmatter (tolerant parse)."""
-    lines = (skill_dir / "SKILL.md").read_text(encoding="utf-8").split("\n")
-    name = desc = ""
-    if not lines or lines[0].strip() != "---":
-        return skill_dir.name, ""
-    for line in lines[1:]:
-        if line.strip() == "---":
-            break
-        if line.startswith("name:"):
-            name = line.partition(":")[2].strip().strip('"')
-        elif line.startswith("description:"):
-            desc = line.partition(":")[2].strip().strip('"')
-    return (name or skill_dir.name), desc
+    """Return (name, description) from a SKILL.md's frontmatter (shared YAML reader)."""
+    fm, _ = skill_frontmatter.load_flat((skill_dir / "SKILL.md").read_text(encoding="utf-8"))
+    return (fm.get("name") or skill_dir.name), fm.get("description", "")
 
 
 def skill_catalog() -> dict[str, tuple[str, str]]:

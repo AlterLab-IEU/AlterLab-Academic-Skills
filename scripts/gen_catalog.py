@@ -62,6 +62,10 @@ import sys
 import tomllib
 from pathlib import Path
 
+if str(Path(__file__).resolve().parent) not in sys.path:  # sibling module, also when imported
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skill_frontmatter import load_flat  # noqa: E402
+
 REPO = Path(__file__).resolve().parent.parent
 SKILLS = REPO / "skills"
 OUT = REPO / "skills.json"
@@ -82,40 +86,11 @@ def read_version() -> str | None:
 
 
 def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
-    """Naive YAML frontmatter parser — flat keys + one indented ``metadata`` block.
-
-    Mirrors scripts/audit_skills.py so the catalog and the auditor agree on what
-    a field "is". Returns (frontmatter dict, body). Nested keys under a block are
-    flattened as ``block.key`` (e.g. ``metadata.version``). Returns ({}, text) if
-    there is no frontmatter.
-    """
-    lines = text.split("\n")
-    if not lines or lines[0].strip() != "---":
-        return {}, text
-    end_idx = None
-    for i in range(1, len(lines)):
-        if lines[i].strip() == "---":
-            end_idx = i
-            break
-    if end_idx is None:
-        return {}, text
-
-    fm: dict[str, str] = {}
-    current_block_key: str | None = None
-    for line in lines[1:end_idx]:
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        m = re.match(r"^([A-Za-z][A-Za-z0-9_-]*)\s*:\s*(.*)$", line)
-        if m and not line.startswith(" ") and not line.startswith("\t"):
-            key, val = m.group(1), m.group(2).strip()
-            current_block_key = key if val == "" else None
-            fm[key] = val
-        elif current_block_key:
-            m2 = re.match(r"^\s+([A-Za-z][A-Za-z0-9_-]*)\s*:\s*(.*)$", line)
-            if m2:
-                fm[f"{current_block_key}.{m2.group(1)}"] = m2.group(2).strip().strip('"')
-    body = "\n".join(lines[end_idx + 1 :])
-    return fm, body
+    """Flat frontmatter and body, read as YAML by ``skill_frontmatter`` (shared with
+    ``audit_skills.py``, so the catalog and the auditor read every field the same way).
+    Nested keys are flattened as ``block.key`` (e.g. ``metadata.version``). Raises
+    ``FrontmatterError`` on invalid YAML: a catalog is never built from a misread field."""
+    return load_flat(text)
 
 
 def _clean(value: str | None) -> str | None:

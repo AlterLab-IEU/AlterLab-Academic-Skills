@@ -31,7 +31,12 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from pathlib import Path
+
+if str(Path(__file__).resolve().parent) not in sys.path:  # sibling module, also when imported
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skill_frontmatter import load_flat  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS_DIR = REPO_ROOT / "skills"
@@ -58,17 +63,8 @@ def skill_dirs() -> list[Path]:
 
 
 def _frontmatter(skill_md: Path) -> dict[str, str]:
-    lines = skill_md.read_text(encoding="utf-8").split("\n")
-    if not lines or lines[0].strip() != "---":
-        return {}
-    fm: dict[str, str] = {}
-    for line in lines[1:]:
-        if line.strip() == "---":
-            break
-        if line and line[0] not in " \t#":
-            k, _, v = line.partition(":")
-            fm[k.strip()] = v.strip().strip('"')
-    return fm
+    """Flat frontmatter, read as YAML by the shared ``skill_frontmatter`` reader."""
+    return load_flat(skill_md.read_text(encoding="utf-8"))[0]
 
 
 def _use_when_clause(desc: str) -> str:

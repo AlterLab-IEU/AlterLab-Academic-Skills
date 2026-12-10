@@ -114,6 +114,7 @@ if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import check_claudeai_compat as cc  # noqa: E402  (frontmatter rules live there)
+from skill_frontmatter import load_flat  # noqa: E402
 
 # Repository legal files shipped with every installed or packaged skill.
 LEGAL_FILES = ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md")
@@ -654,17 +655,8 @@ def build_release(out_dir: Path, version: str) -> dict:
 # ===========================================================================================
 
 def _frontmatter(text: str) -> dict[str, str]:
-    lines = text.split("\n")
-    if not lines or lines[0].strip() != "---":
-        return {}
-    fm: dict[str, str] = {}
-    for line in lines[1:]:
-        if line.strip() == "---":
-            break
-        if line and line[0] not in " \t#" and ":" in line:
-            k, _, v = line.partition(":")
-            fm[k.strip()] = v.strip().strip('"').strip("'")
-    return fm
+    """Flat frontmatter, read as YAML by the shared ``skill_frontmatter`` reader."""
+    return load_flat(text)[0]
 
 
 def _check_legal(skill_dir: Path, label: str) -> list[str]:

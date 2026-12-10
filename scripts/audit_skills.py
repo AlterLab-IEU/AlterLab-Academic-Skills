@@ -38,6 +38,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 
+if str(Path(__file__).resolve().parent) not in sys.path:  # sibling module, also when imported
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skill_frontmatter import FrontmatterError, load_flat  # noqa: E402
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS_DIR = REPO_ROOT / "skills"
 
@@ -129,55 +133,18 @@ class SkillReport:
 
 
 def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
-    """Naive YAML frontmatter parser — flat keys + indented metadata block only.
+    """Flat frontmatter and body: ``{"name": ..., "metadata.version": ...}``.
 
-    Returns (frontmatter dict, body). Returns ({}, full text) if no frontmatter.
-    """
-    lines = text.split("\n")
-    if not lines or lines[0].strip() != "---":
-        return {}, text
-    end_idx = None
-    for i in range(1, len(lines)):
-        if lines[i].strip() == "---":
-            end_idx = i
-            break
-    if end_idx is None:
-        return {}, text
-
-    fm: dict[str, str] = {}
-    current_block_key: str | None = None
-    block_indent: int | None = None  # indent of the block's DIRECT children
-    for line in lines[1:end_idx]:
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        # Top-level "key: value" or "key:" (start of nested block)
-        m = re.match(r"^([A-Za-z][A-Za-z0-9_-]*)\s*:\s*(.*)$", line)
-        if m and not line.startswith(" ") and not line.startswith("\t"):
-            key, val = m.group(1), m.group(2).strip()
-            current_block_key = key if val == "" else None
-            block_indent = None
-            fm[key] = val
-        elif current_block_key:
-            # Only DIRECT children of the block count as `parent.key`. Deeper-nested lines
-            # (e.g. `org:`/`role:` under a `skill-contributors:` list item) are not direct keys.
-            indent = len(line) - len(line.lstrip())
-            if block_indent is None:
-                block_indent = indent
-            if indent != block_indent:
-                continue
-            m2 = re.match(r"^\s+([A-Za-z][A-Za-z0-9_-]*)\s*:\s*(.*)$", line)
-            if m2:
-                fm[f"{current_block_key}.{m2.group(1)}"] = m2.group(2).strip().strip('"')
-
-    body = "\n".join(lines[end_idx + 1 :])
-    return fm, body
+    Reads YAML through ``skill_frontmatter`` (the one reader every script shares). Returns
+    ``({}, text)`` if there is no frontmatter; raises ``FrontmatterError`` if the frontmatter is
+    not valid YAML."""
+    return load_flat(text)
 
 
 def yaml_unsafe_frontmatter_keys(text: str) -> list[str]:
     """Top-level frontmatter keys whose UNQUOTED scalar value would break a strict YAML
-    parser. `parse_frontmatter` above is tolerant (regex, greedy `.*`) and silently accepts
-    these, but a real YAML parser — e.g. the external `skills-ref` spec validator — rejects
-    them. The common breaker is `': '` (colon+space) or a trailing `':'` inside a plain
+    parser. `parse_frontmatter` above rejects them as a whole (``FrontmatterError``); this names
+    the offending keys so the finding can say which one to quote. The common breaker is `': '` (colon+space) or a trailing `':'` inside a plain
     scalar (a description like '... preprocessing: building ...' parses as a nested mapping).
     Quoted values are safe. Returns the offending key names."""
     lines = text.split("\n")
@@ -325,22 +292,25 @@ def audit_skill(skill_md: Path) -> SkillReport:
     report = SkillReport(path=rel)
 
     text = skill_md.read_text(encoding="utf-8")
-    fm, body = parse_frontmatter(text)
+    try:
+        fm, body = parse_frontmatter(text)
+    except FrontmatterError as exc:
+        unsafe = yaml_unsafe_frontmatter_keys(text)
+        for key in unsafe:
+            report.findings.append(Finding(
+                str(rel), "error", "frontmatter-yaml-unsafe",
+                f"`{key}` is an unquoted scalar containing ': ' (colon+space) or a trailing ':' — "
+                "breaks strict YAML parsers (skills-ref). Quote it or rephrase (e.g. use ' — ').",
+            ))
+        if not unsafe:
+            report.findings.append(Finding(str(rel), "error", "frontmatter-invalid",
+                                           f"Frontmatter is not valid YAML: {exc}"))
+        return report
     if not fm:
         report.findings.append(Finding(str(rel), "error", "no-frontmatter", "Missing YAML frontmatter"))
         return report
 
-    # Strict-YAML safety: the tolerant parser above accepts scalars a real YAML parser (and the
-    # external skills-ref spec validator) rejects. Catch them here so CI fails locally, not only
-    # in the conformance job.
-    for key in yaml_unsafe_frontmatter_keys(text):
-        report.findings.append(Finding(
-            str(rel), "error", "frontmatter-yaml-unsafe",
-            f"`{key}` is an unquoted scalar containing ': ' (colon+space) or a trailing ':' — "
-            "breaks strict YAML parsers (skills-ref). Quote it or rephrase (e.g. use ' — ').",
-        ))
-
-    name = fm.get("name", "").strip().strip('"')
+    name = fm.get("name", "").strip()
     report.name = name
     parent_dir = skill_md.parent.name
 
@@ -360,7 +330,7 @@ def audit_skill(skill_md: Path) -> SkillReport:
             report.findings.append(Finding(str(rel), "error", "name-reserved-word", f"`name` contains a reserved word ('claude'/'anthropic'): {name}"))
 
     # description field — the single most important field for skill triggering.
-    desc = fm.get("description", "").strip().strip('"')
+    desc = fm.get("description", "").strip()
     if not desc:
         report.findings.append(Finding(str(rel), "error", "description-missing", "Missing `description` field"))
     else:

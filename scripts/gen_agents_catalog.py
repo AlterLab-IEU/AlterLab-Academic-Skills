@@ -24,9 +24,12 @@ Single-file, stdlib-only.
 from __future__ import annotations
 
 import argparse
-import re
 import sys
 from pathlib import Path
+
+if str(Path(__file__).resolve().parent) not in sys.path:  # sibling module, also when imported
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skill_frontmatter import load_flat  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CORE_DIR = REPO_ROOT / "skills" / "core"
@@ -94,13 +97,8 @@ TEAMS = [
 
 
 def _agent_meta(md: Path) -> tuple[str, str]:
-    text = md.read_text(encoding="utf-8")
-    name = re.search(r"^name:\s*(.+)$", text, re.M)
-    desc = re.search(r"^description:\s*(.+)$", text, re.M)
-    return (
-        (name.group(1).strip().strip('"') if name else md.stem),
-        (desc.group(1).strip().strip('"') if desc else ""),
-    )
+    fm, _ = load_flat(md.read_text(encoding="utf-8"))
+    return fm.get("name") or md.stem, fm.get("description", "")
 
 
 def agents_by_skill() -> dict[str, list[tuple[str, str, str]]]:

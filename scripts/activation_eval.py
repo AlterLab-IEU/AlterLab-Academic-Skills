@@ -57,6 +57,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import run_evals as rv  # noqa: E402  (CLI call, model convention, catalog, results writer)
+from skill_frontmatter import load_flat  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 CASES_PATH = REPO / "benchmarks" / "activation" / "cases.json"
@@ -113,15 +114,7 @@ class CaseFileError(Exception):
 
 # --- Plugin manifests -> installed profiles ----------------------------------------------
 def _frontmatter_name(skill_md: Path) -> str | None:
-    lines = skill_md.read_text(encoding="utf-8").split("\n")
-    if not lines or lines[0].strip() != "---":
-        return None
-    for line in lines[1:]:
-        if line.strip() == "---":
-            break
-        if line.startswith("name:"):
-            return line.partition(":")[2].strip().strip('"').strip("'") or None
-    return None
+    return load_flat(skill_md.read_text(encoding="utf-8"))[0].get("name") or None
 
 
 def load_plugins(root: Path = REPO) -> dict[str, dict]:
