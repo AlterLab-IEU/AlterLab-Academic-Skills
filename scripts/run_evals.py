@@ -731,8 +731,9 @@ def _run_contained(cmd: list[str], cwd: str, timeout: int) -> subprocess.Complet
     outlives the call (a leftover download kept writing into a deep-research workspace and
     crashed its cleanup; leftover training jobs ran for an hour and starved later arms)."""
     _SUBREAPER["on"] = _SUBREAPER["on"] or _become_subreaper()
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                            cwd=cwd, env=_arm_env(), start_new_session=hasattr(os, "killpg"))
+    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, text=True, cwd=cwd, env=_arm_env(),
+                            start_new_session=hasattr(os, "killpg"))
     try:
         out, err = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:

@@ -70,6 +70,35 @@ jobs:
         # Every skill must ship a valid evals.json; --strict exits non-zero otherwise.
         run: uv run --frozen python scripts/run_evals.py --strict
 
+  loader-discovery:
+    name: real Claude Code loader registers every skill (no login)
+    # Installs each install profile (benchmarks/activation/cases.json) into a throwaway plugin
+    # and starts the real claude CLI on it. The CLI's init event lists the skills it registered
+    # before any request, and discovery names a model id the API rejects, so this needs no
+    # secret and spends nothing. Fails if any skill is not registered (audit #9).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.2.0
+        with:
+          enable-cache: true
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Install Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Discovery in the real loader, every profile
+        run: uv run --frozen python scripts/loader_activation.py --discover --results-dir ""
+
+      - name: Loader tests (real CLI)
+        run: uv run --frozen pytest tests/test_loader_activation.py -ra
+
   behavioral:
     name: behavioral evals (full, manual)
     # Manual dispatch only — shells out to the claude CLI and LLM-judges output,

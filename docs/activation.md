@@ -14,6 +14,32 @@ harness covers every skill's own eval prompts but has these limits:
 | English eval prompts only. | English and Turkish requests. |
 | A pick is recorded without the list it was chosen from. | Every vote records the exact candidate list and its order. |
 
+## The real loader (`scripts/loader_activation.py`)
+
+Both harnesses above ask a model to pick a skill from `name: description` lines; neither runs
+Claude Code's own loader. `loader_activation.py` (added after the 2026-12 audit) does. For each
+installed profile it renders the profile's skills exactly as `install.sh` would into a
+throwaway plugin and starts the real `claude` CLI on it with `--plugin-dir`, with user
+settings, user skills and installed plugins kept out (`--setting-sources project`, and on Linux
+the same private mount namespace the eval arms use).
+
+| Mode | What it shows | Needs |
+|---|---|---|
+| `--discover` | Installation and discovery: which skills the loader registered, from the CLI's own `init` event. A skill with frontmatter the loader rejects, a missing `SKILL.md` or a duplicate name shows as missing. | The CLI only. Discovery names a model id the API rejects, so the one request it makes spends nothing, signed in or not. |
+| `--activate` | Activation: each case of `benchmarks/activation/cases.json` goes to the model with its profile installed and only the `Skill` tool allowed; the skill loaded through the real `Skill` tool (or none) is classified with the same outcomes as above. | A signed-in CLI; one call (two turns at most) per case and run. |
+
+**Discovery, 2026-12-10, Claude Code 2.1.341:** every profile registered every skill
+(core-only 10/10, essentials 80/80, full 241/241, turkish-academia+core 23/23,
+visualization-only 9/9). CI repeats this on every push (`loader-discovery` job), and
+`tests/test_loader_activation.py` checks that a skill with broken frontmatter and a missing
+`SKILL.md` are reported as missing.
+
+**Activation through the real loader has not been run yet.** Run it on a signed-in machine:
+
+```bash
+uv run --frozen python scripts/loader_activation.py --activate --runs 3
+```
+
 ## What is measured
 
 Each vote is one isolated `claude` CLI call through `run_evals._claude`. The call runs in a
