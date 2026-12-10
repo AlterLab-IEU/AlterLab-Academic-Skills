@@ -354,7 +354,7 @@ def render(result: dict) -> str:
         "hosts in shipped code only; links in Markdown are not enumerated.",
         "**Prompt injection in content a skill reads.** A web page, PDF or API response can carry "
         "instructions; whether a skill resists them is a behavioral question, tested by the "
-        "adversarial eval cases (`docs/evals.md`, Adversarial cases), not by this scan.",
+        "`injection-*` eval cases (`docs/evals.md`, Prompt-injection cases), not by this scan.",
         "**Shell commands in prose.** Only fenced code blocks are read as code; a command written "
         "inline in a sentence is not.",
         "**The maintenance scripts** under `scripts/` (not shipped) and the eval fixtures.",

@@ -69,6 +69,37 @@ def task_files() -> list[Path]:
     return sorted(BENCH.glob("*/task.json"))
 
 
+REVIEW_STATUSES = ("author", "expert-reviewed")
+REVIEWER_FIELDS = ("name", "affiliation", "field", "date", "scope", "conflicts")
+
+
+def review_errors(path: Path, review: object) -> list[str]:
+    """A task records who checked its answer keys (audit #10, 2026-12).
+
+    ``status: author`` means only the suite's authors wrote and checked them. ``expert-reviewed``
+    needs at least one reviewer with every field of ``REVIEWER_FIELDS`` filled: a named domain
+    expert outside the authoring loop, what they checked (``scope``), when, and any conflict of
+    interest. See benchmarks/REVIEW_PROTOCOL.md."""
+    if not isinstance(review, dict):
+        return [f"{path}: missing 'review' (status author or expert-reviewed; see benchmarks/REVIEW_PROTOCOL.md)"]
+    errs = []
+    status = review.get("status")
+    if status not in REVIEW_STATUSES:
+        errs.append(f"{path}: review.status must be one of {REVIEW_STATUSES}")
+    reviewers = review.get("reviewers")
+    if not isinstance(reviewers, list):
+        return errs + [f"{path}: review.reviewers must be a list"]
+    if status == "expert-reviewed" and not reviewers:
+        errs.append(f"{path}: an expert-reviewed task names at least one reviewer")
+    for i, r in enumerate(reviewers):
+        missing = [f for f in REVIEWER_FIELDS if not (isinstance(r, dict) and str(r.get(f, "")).strip())]
+        if missing:
+            errs.append(f"{path}: review.reviewers[{i}] lacks {', '.join(missing)}")
+        elif not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(r["date"])):
+            errs.append(f"{path}: review.reviewers[{i}].date must be YYYY-MM-DD")
+    return errs
+
+
 def validate_task(path: Path) -> list[str]:
     """Structural problems in one task file (empty list = valid)."""
     errs: list[str] = []
@@ -90,6 +121,7 @@ def validate_task(path: Path) -> list[str]:
     approve, abstain = set(sem.get("approve", [])), set(sem.get("abstain", []))
     if not approve or not abstain:
         errs.append(f"{path}: label_semantics needs non-empty 'approve' and 'abstain'")
+    errs += review_errors(path, task.get("review"))
     ev = task.get("evidence_checks", {})
     if not isinstance(ev, dict) or set(ev) - {"min_quote_chars", "item_region", "note"}:
         errs.append(f"{path}: evidence_checks may hold only min_quote_chars, item_region, note")
@@ -728,6 +760,7 @@ def main(argv: list[str] | None = None) -> int:
             summary[arm] = s
         task_payloads.append({"id": task["id"], "title": task["title"],
                               "skill_dir": task["skill_dir"],
+                              "answer_key_review": (task.get("review") or {}).get("status"),
                               "scoring_schema_version": SCORING_SCHEMA_VERSION,
                               "label_semantics": task["label_semantics"],
                               "evidence_checks": evidence_config(task),

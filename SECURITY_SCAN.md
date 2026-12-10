@@ -122,7 +122,7 @@ A stdlib regex scan (`scripts/gen_security_scan.py`). The code checks run on eve
 
 - **Dependencies.** Skill scripts install their Python packages at run time (`uv run --with ...`); their versions and known vulnerabilities are not checked here. See [`RUNTIME_DEPENDENCIES.md`](RUNTIME_DEPENDENCIES.md) for the packages and the versions a release was checked against.
 - **What code does at run time.** URLs built from variables, files written, processes started by libraries: a regex cannot follow them. The host list below is the literal hosts in shipped code only; links in Markdown are not enumerated.
-- **Prompt injection in content a skill reads.** A web page, PDF or API response can carry instructions; whether a skill resists them is a behavioral question, tested by the adversarial eval cases (`docs/evals.md`, Adversarial cases), not by this scan.
+- **Prompt injection in content a skill reads.** A web page, PDF or API response can carry instructions; whether a skill resists them is a behavioral question, tested by the `injection-*` eval cases (`docs/evals.md`, Prompt-injection cases), not by this scan.
 - **Shell commands in prose.** Only fenced code blocks are read as code; a command written inline in a sentence is not.
 - **The maintenance scripts** under `scripts/` (not shipped) and the eval fixtures.
 

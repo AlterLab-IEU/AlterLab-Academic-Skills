@@ -2,6 +2,11 @@
   "id": "analysis-check",
   "title": "Checking a colleague's statistical test choices against the data",
   "domain": "Applied statistics / test selection (education and faculty-development research)",
+  "review": {
+    "status": "author",
+    "reviewers": [],
+    "note": "Fixtures and answer keys written for this suite (four of five tasks drafted by a Claude agent); numeric answers recomputed independently; no outside domain expert has reviewed the answer keys."
+  },
   "skill_dir": "skills/methodology/alterlab-test-selection-guard",
   "allowed_tools": [
     "Read",
