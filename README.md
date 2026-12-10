@@ -23,13 +23,16 @@
 
 <h3>🎓 241 Claude Agent Skills for faculty and researchers</h3>
 
-<p><em>From the research question to the submitted paper — research, writing, review, citation integrity,<br>scientific databases and the Turkish academic system. No API key, no third-party login.</em></p>
+<p><b>Research methods for your AI assistant.</b> Ask Claude for academic work the way you would ask a colleague;<br>these skills give it the method: review the literature, check every reference, choose the right test,<br>review a manuscript, query scientific databases, meet YÖK, ÜAK and TÜBİTAK rules.</p>
+
+<p><em>No API key, no third-party login.</em></p>
 
 <p>
 <b>Research pipeline</b> · <b>Citation integrity</b> · <b>38 scientific databases</b> · <b>Bioinformatics</b> · <b>Statistics & methods</b> · <b>Social science</b> · <b>YÖK · ÜAK · TÜBİTAK</b>
 </p>
 
 <p>
+<a href="#-what-is-this"><b>New here? »</b></a> ·
 <a href="#-quick-start"><b>Quick start »</b></a> ·
 <a href="#-where-do-i-start">Where do I start?</a> ·
 <a href="#-what-has-been-checked-and-what-has-not">What has been checked</a> ·
@@ -63,7 +66,7 @@
 <td align="center" width="25%">
 <h3>🧪</h3>
 <h3>Evaluated live</h3>
-<p>All 241 skills tested:<br><b>90%</b> pass with the skill,<br>52% without.</p>
+<p>All 241 skills tested:<br><b>90%</b> pass with the skill,<br>52% without (4.0.0 run).</p>
 </td>
 <td align="center" width="25%">
 <h3>🔎</h3>
@@ -106,11 +109,52 @@
 
 ## 🧬 What is this?
 
-AlterLab Academic Skills is a library of Skills for academic work:
-literature review, manuscript writing and review, citation checking, research design and
-statistics, scientific databases and toolkits, and the Turkish academic system (YÖK, ÜAK,
-DergiPark, TÜBİTAK). Each skill is a `SKILL.md` instruction file, usually with reference
-documents and small helper scripts, that gives Claude a method for one kind of task.
+**In one sentence:** written methods, called skills, that Claude reads when your request needs
+one, so a literature review, a citation check or a statistics question is done the way a careful
+researcher would do it: with sources, and with a list of what could not be checked.
+
+**What is a skill?** A folder with an instruction file (`SKILL.md`), often with reference notes
+and small scripts. It does not change the model; it gives it a method, the way a lab protocol
+gives a new assistant one. You do not need skill names: ask normally, and Claude loads the skill
+whose description matches your request. Skills are an open format that Claude Code, the Claude
+app and some other agents read.
+
+```mermaid
+flowchart LR
+    A["You ask:<br/>'Check every reference<br/>in my bibliography'"] --> B["Claude picks the<br/>matching skill:<br/>citation-verifier"]
+    B --> C["It follows the skill's method<br/>and runs its script against<br/>Crossref, Semantic Scholar,<br/>Europe PMC and arXiv"]
+    C --> D["You get a verdict per reference,<br/>and what could not be checked"]
+```
+
+**A real example.** On 2026-12-10 we gave `alterlab-citation-verifier` three references: two
+real papers and one we invented. Its script answered (abridged):
+
+| # | Reference | Verdict |
+|---|---|---|
+| 1 | Mueller & Oppenheimer (2014), *Psychological Science* | `verified` (Crossref; no retraction notice) |
+| 2 | Braun & Clarke (2006), *Qualitative Research in Psychology* | `verified` (Crossref; no retraction notice) |
+| 3 | Kowalczyk & Demirel (2021), *Journal of Applied Cognitive Pedagogy* (invented) | `NOT_FOUND` |
+
+> **Overall: REVIEW_REQUIRED.** "Nothing SERIOUS found, but at least one entry was not found in the
+> checked sources (NOT_FOUND). Absence is not proof of fabrication; check those entries manually.
+> Not a pass."
+
+That last line is the idea behind the whole suite: a skill says what it established and what it
+did not.
+
+<details>
+<summary><b>Words you will see on this page</b></summary>
+<br>
+
+| Word | Meaning |
+|---|---|
+| **Claude Code** | Anthropic's agent tool for the terminal and desktop. It installs skills as plugins. |
+| **Plugin** | A bundle of skills installed in Claude Code in one step. This repository offers one per domain, plus two bundles. |
+| **Workflow** | A job split across several Claude agents (for example, a panel of reviewers), started with a `/command` in Claude Code. |
+| **Eval** | A test case for a skill: a realistic request, sometimes an input file, and what a good answer must contain. |
+| **Keyless** | Works without an API key or account of yours. |
+
+</details>
 
 Every skill does what it claims with **no external API key, account or login**: Claude's own
 tools, keyless public APIs and local libraries. A credential may only add something (your own
@@ -128,6 +172,17 @@ Built for faculty and researchers. Student skills live in the sister project
 <br>
 
 ## 🚀 Quick start
+
+Pick the line that matches how you use Claude:
+
+| You use | Do this |
+|---|---|
+| **Claude Code** (terminal or desktop app) | [Option 1](#option-1--claude-code-plugins-recommended): add this marketplace and install a plugin |
+| **The Claude app or claude.ai** | [Option 2](#option-2--claudeai--the-claude-app): download a skill's zip from Releases and upload it |
+| **Another agent, or a plain folder** | [Option 3](#option-3--plain-install-or-another-agent): run `scripts/install.sh` |
+
+Then ask for something, for example *"Check that every reference in refs.bib exists"*. Not sure
+what to ask? See [Where do I start?](#-where-do-i-start)
 
 ### Option 1 — Claude Code plugins *(recommended)*
 

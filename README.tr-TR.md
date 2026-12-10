@@ -23,13 +23,16 @@
 
 <h3>🎓 Öğretim üyeleri ve araştırmacılar için 241 Claude Agent Skills becerisi</h3>
 
-<p><em>Araştırma sorusundan gönderilen makaleye — araştırma, yazım, hakemlik, kaynak bütünlüğü,<br>bilimsel veri tabanları ve Türk akademik sistemi. API anahtarı ya da üçüncü taraf girişi gerekmez.</em></p>
+<p><b>Yapay zekâ asistanınız için araştırma yöntemleri.</b> Claude'dan akademik bir işi bir meslektaşınızdan ister gibi isteyin;<br>bu beceriler ona yöntemi verir: literatürü taramak, her kaynağı denetlemek, doğru testi seçmek,<br>bir makaleyi hakem gözüyle okumak, bilimsel veri tabanlarını sorgulamak, YÖK, ÜAK ve TÜBİTAK kurallarını karşılamak.</p>
+
+<p><em>API anahtarı ya da üçüncü taraf girişi gerekmez.</em></p>
 
 <p>
 <b>Araştırma hattı</b> · <b>Kaynak bütünlüğü</b> · <b>38 bilimsel veri tabanı</b> · <b>Biyoinformatik</b> · <b>İstatistik ve yöntem</b> · <b>Sosyal bilimler</b> · <b>YÖK · ÜAK · TÜBİTAK</b>
 </p>
 
 <p>
+<a href="#-bu-nedir"><b>Yeni misiniz? »</b></a> ·
 <a href="#-hızlı-başlangıç"><b>Hızlı başlangıç »</b></a> ·
 <a href="#-nereden-başlamalıyım">Nereden başlamalıyım?</a> ·
 <a href="#-neler-denetlendi-neler-denetlenmedi">Neler denetlendi</a> ·
@@ -63,7 +66,7 @@
 <td align="center" width="25%">
 <h3>🧪</h3>
 <h3>Canlı değerlendirildi</h3>
-<p>241 becerinin tamamı test edildi:<br>beceriyle <b>%90</b>,<br>becerisiz %52 geçti.</p>
+<p>241 becerinin tamamı test edildi:<br>beceriyle <b>%90</b>,<br>becerisiz %52 geçti (4.0.0 çalıştırması).</p>
 </td>
 <td align="center" width="25%">
 <h3>🔎</h3>
@@ -106,12 +109,52 @@
 
 ## 🧬 Bu nedir?
 
-AlterLab Academic Skills, akademik çalışma için bir [Agent Skills](https://agentskills.io)
-kütüphanesidir: literatür taraması, makale yazımı ve hakemliği, kaynak denetimi, araştırma
-tasarımı ve istatistik, bilimsel veri tabanları ve araç takımları, ve Türk akademik sistemi
-(YÖK, ÜAK, DergiPark, TÜBİTAK). Her beceri, çoğunlukla başvuru belgeleri ve küçük yardımcı
-betiklerle birlikte gelen bir `SKILL.md` talimat dosyasıdır; Claude'a tek bir iş türü için bir
-yöntem verir.
+**Tek cümleyle:** Claude'un, isteğiniz gerektirdiğinde okuduğu yazılı yöntemler, yani beceriler.
+Böylece bir literatür taraması, bir kaynak denetimi ya da bir istatistik sorusu, titiz bir
+araştırmacının yapacağı gibi yapılır: kaynaklarıyla ve denetlenemeyenlerin listesiyle.
+
+**Beceri nedir?** Bir talimat dosyası (`SKILL.md`) ve çoğunlukla başvuru notları ile küçük
+betikler içeren bir klasör. Modeli değiştirmez; ona bir yöntem verir, tıpkı bir laboratuvar
+protokolünün yeni bir asistana yöntem vermesi gibi. Beceri adlarını bilmeniz gerekmez: normal
+biçimde isteyin, Claude açıklaması isteğinize uyan beceriyi yükler. Beceriler, Claude Code'un,
+Claude uygulamasının ve bazı başka ajanların okuduğu açık bir biçimdir.
+
+```mermaid
+flowchart LR
+    A["Siz istersiniz:<br/>'Kaynakçamdaki her<br/>kaynağı denetle'"] --> B["Claude uygun<br/>beceriyi seçer:<br/>citation-verifier"]
+    B --> C["Becerinin yöntemini izler,<br/>betiğini Crossref, Semantic<br/>Scholar, Europe PMC ve<br/>arXiv'e karşı çalıştırır"]
+    C --> D["Her kaynak için bir hüküm<br/>ve denetlenemeyenleri alırsınız"]
+```
+
+**Gerçek bir örnek.** 2026-12-10'da `alterlab-citation-verifier`'a üç kaynak verdik: iki gerçek
+makale ve bizim uydurduğumuz bir tane. Betiğin yanıtı (kısaltılmış):
+
+| # | Kaynak | Hüküm |
+|---|---|---|
+| 1 | Mueller ve Oppenheimer (2014), *Psychological Science* | `verified` (Crossref; geri çekme bildirimi yok) |
+| 2 | Braun ve Clarke (2006), *Qualitative Research in Psychology* | `verified` (Crossref; geri çekme bildirimi yok) |
+| 3 | Kowalczyk ve Demirel (2021), *Journal of Applied Cognitive Pedagogy* (uydurma) | `NOT_FOUND` |
+
+> **Genel sonuç: REVIEW_REQUIRED.** Betik şöyle açıklıyor: ciddi bir sorun bulunmadı, ama en az
+> bir kaynak denetlenen dizinlerde bulunamadı (NOT_FOUND); bulunamamak uydurma olduğunun kanıtı
+> değildir, bu kaynakları elle denetleyin; bu bir "geçti" değildir.
+
+Bu son satır, paketin tamamının arkasındaki fikirdir: bir beceri neyi gösterdiğini ve neyi
+gösteremediğini söyler.
+
+<details>
+<summary><b>Bu sayfada göreceğiniz terimler</b></summary>
+<br>
+
+| Terim | Anlamı |
+|---|---|
+| **Claude Code** | Anthropic'in terminal ve masaüstü için ajan aracı. Becerileri eklenti olarak kurar. |
+| **Eklenti (plugin)** | Claude Code'a tek adımda kurulan beceri paketi. Bu depo her alan için bir eklenti ve iki toplu paket sunar. |
+| **İş akışı (workflow)** | Birkaç Claude ajanına bölünmüş bir iş (örneğin bir hakem paneli); Claude Code'da bir `/komut` ile başlatılır. |
+| **Eval** | Bir beceri için test vakası: gerçekçi bir istek, bazen bir girdi dosyası ve iyi bir yanıtın içermesi gerekenler. |
+| **Anahtarsız** | Sizin bir API anahtarınız ya da hesabınız olmadan çalışır. |
+
+</details>
 
 Her beceri, iddia ettiği işi **harici bir API anahtarı, hesap ya da giriş olmadan** yapar:
 Claude'un kendi araçları, anahtarsız açık API'ler ve yerel kütüphanelerle. Bir kimlik bilgisi
@@ -130,6 +173,17 @@ belirtilir. `scripts/check_keyless.py` bunu CI'da zorunlu kılar.
 <br>
 
 ## 🚀 Hızlı başlangıç
+
+Claude'u nasıl kullandığınıza uyan satırı seçin:
+
+| Kullandığınız | Yapmanız gereken |
+|---|---|
+| **Claude Code** (terminal ya da masaüstü uygulaması) | [Seçenek 1](#seçenek-1--claude-code-eklentileri-önerilen): bu pazar yerini ekleyin ve bir eklenti kurun |
+| **Claude uygulaması ya da claude.ai** | [Seçenek 2](#seçenek-2--claudeai--claude-uygulaması): Sürümler sayfasından bir becerinin zip dosyasını indirip yükleyin |
+| **Başka bir ajan ya da düz bir klasör** | [Seçenek 3](#seçenek-3--doğrudan-kurulum-ya-da-başka-bir-ajan): `scripts/install.sh` çalıştırın |
+
+Sonra bir şey isteyin, örneğin *"refs.bib'deki her kaynağın gerçekten var olduğunu denetle"*. Ne
+isteyeceğinizden emin değil misiniz? [Nereden başlamalıyım?](#-nereden-başlamalıyım) bölümüne bakın.
 
 ### Seçenek 1 — Claude Code eklentileri *(önerilen)*
 
