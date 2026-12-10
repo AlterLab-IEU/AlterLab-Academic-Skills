@@ -22,6 +22,10 @@
 #   * ${CLAUDE_PLUGIN_ROOT} in skill/agent/command markdown is written out as the
 #     absolute destination directory (Claude Code fills it in only for plugins);
 #   * LICENSE, NOTICE and THIRD_PARTY_NOTICES.md are copied into every skill.
+#   * every skill is built before anything on disk changes, written to staging
+#     and swapped in; if a step fails the installed copy is left as it was;
+#   * files you added to an installed skill, or changed after installing it,
+#     are copied to <dest>/.alterlab-backup/<skill>-<time>/ before the refresh.
 # Requires python3 (3.9+, standard library only). After moving the destination
 # directory, re-run the installer so the written-out paths follow.
 #

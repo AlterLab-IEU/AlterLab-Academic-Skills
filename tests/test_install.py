@@ -120,9 +120,15 @@ def test_reinstall_is_idempotent_and_drops_stale_files(tmp_path) -> None:
     stale = dest / "alterlab-pubmed" / "stale.md"
     stale.write_text("left over from an old version", encoding="utf-8")
     first = sorted(p.relative_to(dest).as_posix() for p in dest.rglob("*") if p != stale)
-    _ok(_run("--dest", str(dest), "alterlab-pubmed", home=tmp_path))
+    proc = _ok(_run("--dest", str(dest), "alterlab-pubmed", home=tmp_path))
     assert not stale.exists()
-    assert sorted(p.relative_to(dest).as_posix() for p in dest.rglob("*")) == first
+    skill_tree = sorted(p.relative_to(dest).as_posix() for p in dest.rglob("*")
+                        if bb.INSTALL_BACKUP not in p.relative_to(dest).parts)
+    assert skill_tree == first
+    # The file the installer did not write is dropped from the skill but kept in a backup.
+    kept = list((dest / bb.INSTALL_BACKUP).glob("alterlab-pubmed-*/stale.md"))
+    assert len(kept) == 1 and kept[0].read_text(encoding="utf-8") == "left over from an old version"
+    assert "copied to" in proc.stdout
 
 
 def test_dry_run_writes_nothing(tmp_path) -> None:

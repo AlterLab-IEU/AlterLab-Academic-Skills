@@ -100,8 +100,10 @@ import re
 import shutil
 import stat
 import sys
+import tempfile
 import zipfile
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -828,13 +830,61 @@ def release_notes(manifest: dict) -> str:
 # Plain install
 # ===========================================================================================
 
+INSTALL_MANIFEST = ".alterlab-install.json"  # inside each installed skill: what the installer wrote
+INSTALL_WORK = ".alterlab-install-tmp"       # staging + rollback copies, two levels below dest
+INSTALL_BACKUP = ".alterlab-backup"          # files the user added or changed, kept on reinstall
+
+
+def _local_changes(target: Path, new_paths: set[str]) -> list[str]:
+    """Files in an installed skill that the installer did not write, or that changed since.
+
+    Read from the skill's install manifest. A folder installed before manifests existed (4.1.x)
+    has none: then every file the new version does not ship counts (it may be the user's)."""
+    if not target.is_dir() or target.is_symlink():
+        return []
+    manifest = target / INSTALL_MANIFEST
+    written: dict[str, str] | None = None
+    if manifest.is_file():
+        try:
+            written = json.loads(manifest.read_text(encoding="utf-8"))["files"]
+        except (json.JSONDecodeError, KeyError, TypeError, OSError):
+            written = None
+    changed = []
+    for f in sorted(target.rglob("*")):
+        if not f.is_file() or f.is_symlink() or f == manifest:
+            continue
+        rel = f.relative_to(target).as_posix()
+        if written is None:
+            if rel not in new_paths:
+                changed.append(rel)
+        elif rel not in written or hashlib.sha256(f.read_bytes()).hexdigest() != written[rel]:
+            changed.append(rel)
+    return changed
+
+
+def _remove(path: Path) -> None:
+    if path.is_symlink() or path.is_file():
+        path.unlink()
+    elif path.exists():
+        shutil.rmtree(path)
+
+
 def install(selected: list[Path], dest: Path, *, dry_run: bool = False,
             with_dependencies: bool = True, log=print) -> list[str]:
     """Install *selected* skill dirs (plus dependencies) into *dest*; return installed names.
 
-    Idempotent: each target skill folder is replaced wholesale. ``${CLAUDE_PLUGIN_ROOT}`` in
-    skill markdown is written out as the absolute *dest* (the folder holding the sibling
-    skills) — what Claude Code substitutes for a plugin, here for a plain skills directory."""
+    Idempotent: each target skill folder is replaced wholesale, so files an older version shipped
+    do not linger. ``${CLAUDE_PLUGIN_ROOT}`` in skill markdown is written out as the absolute
+    *dest* (the folder holding the sibling skills): what Claude Code substitutes for a plugin,
+    here for a plain skills directory.
+
+    Transactional per skill (audit #5, 2026-12): every skill's files are rendered in memory
+    before anything on disk changes, so a skill that cannot be built (non-UTF-8 markdown, its own
+    LICENSE) stops the run with every installed skill untouched. Each skill is then written to a
+    staging folder, checked, and swapped in with renames; the previous copy is kept until the new
+    one is in place and put back if the swap fails. Files the user added to an installed skill,
+    or changed after install (tracked by ``.alterlab-install.json``), are copied to
+    ``<dest>/.alterlab-backup/<skill>-<UTC time>/`` before the swap and the path is logged."""
     index = skill_index()
     dest = dest.expanduser()
     dest_abs = dest.resolve()
@@ -852,19 +902,64 @@ def install(selected: list[Path], dest: Path, *, dry_run: bool = False,
         for n in order:
             log(f"would install {n} -> {dest / n}")
         return order
+    # 1. Render everything first. A failure here changes nothing on disk.
+    rendered = {n: skill_members(index[n], "install", dest_abs.as_posix(), "") for n in order}
+    for n, members in rendered.items():
+        if not any(m.path == "SKILL.md" for m in members):
+            raise SystemExit(f"error: {n} renders without a SKILL.md; nothing was installed")
     dest.mkdir(parents=True, exist_ok=True)
-    for n in order:
-        target = dest / n
-        if target.is_symlink() or target.is_file():
-            target.unlink()
-        elif target.exists():
-            shutil.rmtree(target)
-        for m in skill_members(index[n], "install", dest_abs.as_posix(), ""):
-            out = target / m.path
-            out.parent.mkdir(parents=True, exist_ok=True)
-            out.write_bytes(m.data)
-            os.chmod(out, m.mode)
+    work_root = dest / INSTALL_WORK
+    work_root.mkdir(exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    try:
+        for n in order:
+            _install_one(n, rendered[n], dest, work_root, stamp, log)
+    finally:
+        shutil.rmtree(work_root, ignore_errors=True)
     return order
+
+
+def _install_one(name: str, members: list[Member], dest: Path, work_root: Path, stamp: str,
+                 log) -> None:
+    target = dest / name
+    work = Path(tempfile.mkdtemp(prefix=f"{name}-", dir=work_root))
+    stage, previous = work / name, work / f"previous-{name}"
+    # 2. Write the new copy to staging and check it.
+    hashes: dict[str, str] = {}
+    for m in members:
+        out = stage / m.path
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(m.data)
+        os.chmod(out, m.mode)
+        hashes[m.path] = hashlib.sha256(m.data).hexdigest()
+    (stage / INSTALL_MANIFEST).write_text(json.dumps({"skill": name, "files": hashes}, indent=1,
+                                                     sort_keys=True) + "\n", encoding="utf-8")
+    bad = [m.path for m in members if not (stage / m.path).is_file()
+           or hashlib.sha256((stage / m.path).read_bytes()).hexdigest() != hashes[m.path]]
+    if bad:
+        raise SystemExit(f"error: {name}: staged copy does not match what was rendered ({bad[:3]}); "
+                         f"{target} was left as it was")
+    # 3. Keep what the user added or changed.
+    local = _local_changes(target, {m.path for m in members})
+    if local:
+        backup = dest / INSTALL_BACKUP / f"{name}-{stamp}"
+        for rel in local:
+            (backup / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(target / rel, backup / rel)
+        log(f"  ! {name}: {len(local)} file(s) you added or changed were copied to {backup}")
+    # 4. Swap: move the old copy aside, move the new one in, put the old one back on failure.
+    had_previous = target.exists() or target.is_symlink()
+    if had_previous:
+        os.replace(target, previous)
+    try:
+        os.replace(stage, target)
+    except BaseException:
+        if had_previous:
+            _remove(target)
+            os.replace(previous, target)
+        raise
+    if had_previous:
+        _remove(previous)
 
 
 def materialize(out_dir: Path, target: str = "claudeai", *, layout: str = "domain") -> int:
@@ -962,7 +1057,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _run_verify(out: Path, work: Path | None) -> int:
-    import tempfile
 
     with tempfile.TemporaryDirectory(prefix="alterlab-verify-") as tmp:
         problems = verify_release(out, Path(work) if work else Path(tmp))
