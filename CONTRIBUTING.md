@@ -224,6 +224,16 @@ Every skill must clear this bar (enforced by `python scripts/audit_skills.py` + 
 
 A copy-paste scaffold lives in [`template/`](template/).
 
+## Submitting a case that breaks a skill
+
+If a skill answers a request in your field wrongly, open a **Case that breaks a skill** issue:
+the request, the input, what the skill said, and the correct answer with its source. This is the
+most useful contribution an expert can make: the suite's own eval cases were written by the
+people (and the model) that wrote the skills, so outside cases are how shared blind spots are
+found. An accepted case becomes an eval case with an `external-` id, credited to you in the
+commit, and is run live before and after the fix. Domain experts can also review a benchmark's
+answer keys; see [`benchmarks/REVIEW_PROTOCOL.md`](benchmarks/REVIEW_PROTOCOL.md).
+
 ## Reporting Issues
 
 Open a GitHub issue with:
