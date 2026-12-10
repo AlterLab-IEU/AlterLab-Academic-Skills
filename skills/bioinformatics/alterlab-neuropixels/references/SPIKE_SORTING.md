@@ -106,7 +106,9 @@ sorting = si.run_sorter(
 
 ### Installation
 ```bash
-pip install spykingcircus
+# SpykingCircus2 ships inside SpikeInterface as an extra; there is no `spykingcircus`
+# on PyPI (the separate `spyking-circus` package is the older v1 sorter).
+pip install "spikeinterface[spykingcircus2]"
 ```
 
 ### Usage

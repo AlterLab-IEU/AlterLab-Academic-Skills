@@ -465,7 +465,7 @@
       "domain": "bioinformatics",
       "description": "Manage, annotate, and trace biological data with LaminDB, an open-source FAIR data framework that makes datasets queryable, versioned, and reproducible. Use when registering or querying biological datasets (scRNA-seq, spatial, flow cytometry), validating and curating data against ontologies (genes, cell types, diseases, tissues), tracking data lineage and computational workflows, building data lakehouses, or wiring integrations with Nextflow, Snakemake, W&B, or MLflow. Part of the AlterLab Academic Skills suite.",
       "license": "Apache-2.0",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "compatibility": "No API key required: a local SQLite instance (`lamin init --storage ./db`) registers, annotates, validates against ontologies, and queries datasets with full lineage, entirely offline under `uv run python` with `lamindb` installed (2.10.0 as of 2026-09, Python >= 3.10; a meta-package over `lamindb-core[full]`). Shared cloud/Postgres instances (`lamin login`) and S3/MinIO/R2 storage backends are optional and use a Lamin account and cloud-storage keys.",
       "allowed_tools": [
         "Read",
@@ -512,7 +512,7 @@
       "domain": "bioinformatics",
       "description": "Analyze Neuropixels 1.0/2.0 extracellular electrophysiology with SpikeInterface — load SpikeGLX/Open Ephys recordings, preprocess and motion-correct, run Kilosort4 spike sorting, compute quality metrics, apply Allen/IBL curation, and do AI-assisted visual inspection. Use when working with neural recordings, spike sorting, or extracellular electrophysiology, or when the user mentions Neuropixels, SpikeGLX, Open Ephys, Kilosort, quality metrics, or unit curation. Part of the AlterLab Academic Skills suite.",
       "license": "MIT",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "compatibility": "Self-contained — runs under `uv run python` with the skill's Python package installed; no API key or account required. Written for SpikeInterface 0.104/0.105 (current 0.105.0, released 2026-09-21), which requires Python >= 3.10. Kilosort4 needs a CUDA GPU; the internal CPU sorters do not.",
       "allowed_tools": [
         "Read",
