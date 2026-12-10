@@ -88,6 +88,25 @@ jobs:
           python3 scripts/build_bundles.py release --out dist \
             --version "${{ steps.ver.outputs.version }}" --verify
 
+      - name: Live canary
+        # The 12-case live canary (benchmarks/canary/cases.txt), as a release gate: a release
+        # whose canary fails is not published. Without the ANTHROPIC_API_KEY secret it cannot
+        # run; the release notes then say so instead of implying it passed.
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          set -uo pipefail
+          if [ -z "${ANTHROPIC_API_KEY:-}" ]; then
+            echo "**Live canary: not run** (the ANTHROPIC_API_KEY repo secret is not set)." > canary.md
+            echo "::warning::Live canary not run: ANTHROPIC_API_KEY secret is not set."
+            exit 0
+          fi
+          npm install -g @anthropic-ai/claude-code
+          uv run --frozen python scripts/run_evals.py --behavioral --runs 1 \
+            --case-file benchmarks/canary/cases.txt --results-dir canary-results
+          echo "run_evals exit: $? (the gate decides)"
+          python3 scripts/canary_gate.py canary-results --md-out canary.md
+
       - name: Record runtime dependency versions
         # Skills install their Python packages at run time and most name no version. Record
         # what a fresh install resolves to today and ship it with the release (audit #12).
@@ -108,6 +127,8 @@ jobs:
             echo "This release includes **${TOTAL}** academic skills."
             echo
             python3 scripts/build_bundles.py notes dist/release-manifest.json
+            echo
+            cat canary.md
             echo
             echo "## What's new in ${VERSION}"
             echo

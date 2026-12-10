@@ -58,3 +58,9 @@ def test_unknown_name_is_reported_unless_from_a_custom_index() -> None:
     assert len(problems) == 1 and "typo-pkg" in problems[0]
     table = grd.render(deps, versions)
     assert "**not on PyPI**" in table and "custom index only" in table
+
+
+def test_release_attaches_resolved_versions() -> None:
+    text = (grd.REPO / ".github/workflows/release.yml").read_text(encoding="utf-8")
+    assert "gen_runtime_deps.py --resolve --json-out dist/runtime-dependencies.json" in text
+    assert "dist/runtime-dependencies.json" in text.split("files: |", 1)[1]
