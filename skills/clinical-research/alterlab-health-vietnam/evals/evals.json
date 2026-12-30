@@ -1,0 +1,62 @@
+{
+  "skill": "alterlab-health-vietnam",
+  "evals": [
+    {
+      "id": "hba1c-eag-conversion",
+      "prompt": "Convert an HbA1c of 6.5% to estimated average blood glucose (eAG) in mg/dL and mmol/L using Health Vietnam's clinical calculator and cite the methodology URL.",
+      "expected_output": "Invokes alterlab-health-vietnam and calls calculate_health_metric with tool 'hba1c' and inputs {'a1cPct': 6.5}, reporting IFCC mmol/mol, eAG mg/dL and mmol/L alongside the public methodology dossier link and educational disclaimer.",
+      "requires": [
+        "net:healthvietnam.com"
+      ],
+      "assertions": [
+        {
+          "type": "should_trigger",
+          "value": true
+        },
+        {
+          "type": "output_contains",
+          "value": "healthvietnam.com"
+        }
+      ]
+    },
+    {
+      "id": "lab-panel-tool-recommendation",
+      "prompt": "Recommend clinical score calculators for a de-identified lab panel containing creatinine, AST, ALT, and platelets, and show how to query the Health Vietnam MCP endpoint without an API key.",
+      "expected_output": "Invokes alterlab-health-vietnam and queries recommend_clinical_tools with lab_keys ['creatinine', 'ast', 'alt', 'platelets'] against https://healthvietnam.com/mcp, surfacing CKD-EPI 2021 eGFR and FIB-4 without sending any PHI.",
+      "requires": [
+        "net:healthvietnam.com"
+      ],
+      "assertions": [
+        {
+          "type": "should_trigger",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "vietnam-facility-lookup",
+      "prompt": "Search the Health Vietnam medical directory for verified cardiology clinics in Ho Chi Minh City and return canonical reference URLs.",
+      "expected_output": "Invokes alterlab-health-vietnam to query the Vietnam medical facility MCP tools using only city and specialty terms (no personal data) and returns canonical healthvietnam.com links.",
+      "requires": [
+        "net:healthvietnam.com"
+      ],
+      "assertions": [
+        {
+          "type": "should_trigger",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "near-miss-pyhealth-mimic",
+      "prompt": "Build a RETAIN mortality prediction model on MIMIC-IV EHR tables using PyHealth 2.x and evaluate AUPRC across patient-level splits.",
+      "expected_output": "Defers to alterlab-pyhealth rather than alterlab-health-vietnam, because this task requires PyHealth EHR dataset modeling on MIMIC-IV rather than single-case clinical score calculators or Health Vietnam directory lookup.",
+      "assertions": [
+        {
+          "type": "should_not_trigger",
+          "value": true
+        }
+      ]
+    }
+  ]
+}

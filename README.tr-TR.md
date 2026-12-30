@@ -2,7 +2,7 @@
 <img src=".github/header-banner.svg" width="100%" alt="AlterLab Academic Skills">
 <br>
 
-<a href="docs/CATALOG.md"><img src="https://img.shields.io/badge/Beceri-241-7C3AED?style=for-the-badge&logo=bookstack&logoColor=white" alt="Beceri: 241"></a>
+<a href="docs/CATALOG.md"><img src="https://img.shields.io/badge/Beceri-242-7C3AED?style=for-the-badge&logo=bookstack&logoColor=white" alt="Beceri: 241"></a>
 <a href="docs/CATALOG.md"><img src="https://img.shields.io/badge/Alan-18-2563EB?style=for-the-badge&logo=databricks&logoColor=white" alt="Alan: 18"></a>
 <a href="docs/behavioral-results.md"><img src="https://img.shields.io/badge/Canl%C4%B1%20de%C4%9Ferlendirme-241%2F241-F97316?style=for-the-badge&logo=anthropic&logoColor=white" alt="Canlı değerlendirme: 241/241"></a>
 <a href="#-bu-nedir"><img src="https://img.shields.io/badge/API%20anahtar%C4%B1-gerekmez-0EA5E9?style=for-the-badge&logo=keepassxc&logoColor=white" alt="API anahtarı: gerekmez"></a>
@@ -21,7 +21,7 @@
 
 <br>
 
-<h3>🎓 Öğretim üyeleri ve araştırmacılar için 241 Claude Agent Skills becerisi</h3>
+<h3>🎓 Öğretim üyeleri ve araştırmacılar için 242 Claude Agent Skills becerisi</h3>
 
 <p><b>Yapay zekâ asistanınız için araştırma yöntemleri.</b> Claude'dan akademik bir işi bir meslektaşınızdan ister gibi isteyin;<br>bu beceriler ona yöntemi verir: literatürü taramak, her kaynağı denetlemek, doğru testi seçmek,<br>bir makaleyi hakem gözüyle okumak, bilimsel veri tabanlarını sorgulamak, YÖK, ÜAK ve TÜBİTAK kurallarını karşılamak.</p>
 
@@ -66,7 +66,7 @@
 <td align="center" width="25%">
 <h3>🧪</h3>
 <h3>Canlı değerlendirildi</h3>
-<p>241 becerinin tamamı test edildi:<br>beceriyle <b>%90</b>,<br>becerisiz %52 geçti (4.0.0 çalıştırması).</p>
+<p>242 becerinin tamamı test edildi:<br>beceriyle <b>%90</b>,<br>becerisiz %52 geçti (4.0.0 çalıştırması).</p>
 </td>
 <td align="center" width="25%">
 <h3>🔎</h3>
@@ -441,7 +441,7 @@ Proje, K-Dense'in [scientific-agent-skills](https://github.com/K-Dense-AI/scient
 
 <br><br>
 
-<b>241 beceri · 18 alan · hepsi canlı değerlendirildi, hiçbiri anahtar gerektirmiyor</b>
+<b>242 beceri · 18 alan · hepsi canlı değerlendirildi, hiçbiri anahtar gerektirmiyor</b>
 
 <br><br>
 

@@ -2,7 +2,7 @@
 
 > **Generated** — do not edit by hand. Regenerate with `python3 scripts/gen_security_scan.py`; CI fails if this file is stale (`--check`) or if the attestation is violated (`--strict`).
 
-This manifest is a static **pattern** scan of what a user installs (`skills/**` and the `mcp-servers/**` connectors): **276 Python**, **3 shell** and **6 `.mcp.json`** files, the runnable code blocks in **1404 Markdown** files (the SKILL.md files and references Claude follows), and **1996** shipped text files for secrets and hidden characters. It lets a cautious lab check the suite's posture without reading every file. **It is not a security audit**: see [What this scan does not cover](#what-this-scan-does-not-cover).
+This manifest is a static **pattern** scan of what a user installs (`skills/**` and the `mcp-servers/**` connectors): **276 Python**, **3 shell** and **6 `.mcp.json`** files, the runnable code blocks in **1405 Markdown** files (the SKILL.md files and references Claude follows), and **1998** shipped text files for secrets and hidden characters. It lets a cautious lab check the suite's posture without reading every file. **It is not a security audit**: see [What this scan does not cover](#what-this-scan-does-not-cover).
 
 ## Attestation
 
