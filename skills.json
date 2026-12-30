@@ -1,12 +1,12 @@
 {
   "summary": {
     "version": "4.1.0",
-    "generated_at": "2026-12-10",
-    "total": 241,
+    "generated_at": "2026-12-30",
+    "total": 242,
     "per_domain": {
       "bioinformatics": 38,
       "cheminformatics": 12,
-      "clinical-research": 7,
+      "clinical-research": 8,
       "core": 10,
       "data-science": 22,
       "databases": 38,
@@ -24,9 +24,9 @@
       "writing-tools": 14
     },
     "eval_coverage": {
-      "with_evals": 241,
+      "with_evals": 242,
       "without_evals": 0,
-      "total": 241,
+      "total": 242,
       "fraction": 1.0
     }
   },
@@ -1278,6 +1278,23 @@
         "peer_review_standards.md",
         "regulatory_compliance.md"
       ]
+    },
+    {
+      "name": "alterlab-health-vietnam",
+      "domain": "clinical-research",
+      "description": "Queries 60 peer-reviewed clinical calculators, 52 health quiz methodologies, and 134,700+ Vietnam medical facilities through Health Vietnam's zero-auth Streamable HTTP MCP server. Use when users need deterministic clinical scores (eGFR CKD-EPI 2021, FIB-4, HbA1c, Sampson-NIH lipid panel), SI/US lab conversions, or Vietnam facility lookups. For cohort survival curves or GRADE reports prefer alterlab-clinical-decision; for PyHealth MIMIC EHR modeling prefer alterlab-pyhealth. Part of the AlterLab Academic Skills suite.",
+      "license": "CC-BY-4.0",
+      "version": "1.0.0",
+      "compatibility": "No API key required; calls the zero-auth Health Vietnam Streamable HTTP MCP endpoint (https://healthvietnam.com/mcp) using curl or Python stdlib.",
+      "allowed_tools": [
+        "Read",
+        "Bash(curl:*)",
+        "Bash(python3:*)"
+      ],
+      "has_scripts": false,
+      "has_evals": true,
+      "body_lines": 31,
+      "references": []
     },
     {
       "name": "alterlab-iso13485",

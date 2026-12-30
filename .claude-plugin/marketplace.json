@@ -1,13 +1,13 @@
 {
   "$schema": "https://www.schemastore.org/claude-code-marketplace.json",
   "name": "alterlab-academic-skills",
-  "description": "241 Claude skills for academic research, organized by domain",
+  "description": "242 Claude skills for academic research, organized by domain",
   "version": "4.1.0",
   "owner": {
     "name": "AlterLab @ Izmir University of Economics"
   },
   "metadata": {
-    "description": "241 Claude skills for academic research, organized by domain",
+    "description": "242 Claude skills for academic research, organized by domain",
     "version": "4.1.0"
   },
   "plugins": [
@@ -110,14 +110,14 @@
     {
       "name": "alterlab-clinical-research",
       "source": "./skills/clinical-research",
-      "description": "Clinical decision support, medical imaging, and regulatory workflows (7 skills)",
+      "description": "Clinical decision support, medical imaging, and regulatory workflows (8 skills)",
       "version": "4.1.0",
       "author": {
         "name": "AlterLab @ Izmir University of Economics",
         "url": "https://github.com/AlterLab-IEU"
       },
       "homepage": "https://github.com/AlterLab-IEU/AlterLab-Academic-Skills",
-      "license": "MIT",
+      "license": "MIT AND CC-BY-4.0",
       "category": "science",
       "keywords": [
         "clinical",
@@ -129,6 +129,7 @@
       "skills": [
         "./alterlab-clinical-decision",
         "./alterlab-clinical-reports",
+        "./alterlab-health-vietnam",
         "./alterlab-iso13485",
         "./alterlab-neurokit2",
         "./alterlab-pydicom",

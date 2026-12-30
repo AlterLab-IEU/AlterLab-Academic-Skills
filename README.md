@@ -2,7 +2,7 @@
 <img src=".github/header-banner.svg" width="100%" alt="AlterLab Academic Skills">
 <br>
 
-<a href="docs/CATALOG.md"><img src="https://img.shields.io/badge/Skills-241-7C3AED?style=for-the-badge&logo=bookstack&logoColor=white" alt="Skills: 241"></a>
+<a href="docs/CATALOG.md"><img src="https://img.shields.io/badge/Skills-242-7C3AED?style=for-the-badge&logo=bookstack&logoColor=white" alt="Skills: 241"></a>
 <a href="docs/CATALOG.md"><img src="https://img.shields.io/badge/Domains-18-2563EB?style=for-the-badge&logo=databricks&logoColor=white" alt="Domains: 18"></a>
 <a href="docs/behavioral-results.md"><img src="https://img.shields.io/badge/Evaluated%20live-241%2F241-F97316?style=for-the-badge&logo=anthropic&logoColor=white" alt="Evaluated live: 241/241"></a>
 <a href="#-what-is-this"><img src="https://img.shields.io/badge/API%20keys-none%20required-0EA5E9?style=for-the-badge&logo=keepassxc&logoColor=white" alt="API keys: none required"></a>
@@ -21,7 +21,7 @@
 
 <br>
 
-<h3>🎓 241 Claude Agent Skills for faculty and researchers</h3>
+<h3>🎓 242 Claude Agent Skills for faculty and researchers</h3>
 
 <p><b>Research methods for your AI assistant.</b> Ask Claude for academic work the way you would ask a colleague;<br>these skills give it the method: review the literature, check every reference, choose the right test,<br>review a manuscript, query scientific databases, meet YÖK, ÜAK and TÜBİTAK rules.</p>
 
@@ -66,7 +66,7 @@
 <td align="center" width="25%">
 <h3>🧪</h3>
 <h3>Evaluated live</h3>
-<p>All 241 skills tested:<br><b>90%</b> pass with the skill,<br>52% without (4.0.0 run).</p>
+<p>All 242 skills tested:<br><b>90%</b> pass with the skill,<br>52% without (4.0.0 run).</p>
 </td>
 <td align="center" width="25%">
 <h3>🔎</h3>
@@ -440,7 +440,7 @@ adapts the core research pipeline from Cheng-I Wu's
 
 <br><br>
 
-<b>241 skills · 18 domains · every one evaluated live, none needing a key</b>
+<b>242 skills · 18 domains · every one evaluated live, none needing a key</b>
 
 <br><br>
 
